@@ -94,15 +94,15 @@
     if(!state.host||state.players.length<2)return;
     state.round++;
     const duration=Number($("roundTime").value)||90;
-    state.deck=window.BombTasks.shuffled();
+    state.deck=window.PassTasks.shuffled();
     state.game={status:"playing",round:state.round,duration,endsAt:Date.now()+duration*1000,holderIndex:0,holderId:state.players[0].id,task:null,tasksCleared:0,taskSerial:0,history:[]};
     assignTask();sync();show("gameScreen");startTicker();playTone(660);
   }
   function assignTask(){
     if(!state.host||!state.game)return;
-    if(!state.deck.length)state.deck=window.BombTasks.shuffled();
+    if(!state.deck.length)state.deck=window.PassTasks.shuffled();
     const base=state.deck.pop();
-    const task=window.BombTasks.create(base);
+    const task=window.PassTasks.create(base);
     state.game.task=task;state.game.taskSerial++;
     sync();
   }
@@ -116,7 +116,7 @@
   }
   function finishRound(holderId,reason){
     if(!state.host||!state.game)return;
-    state.game.status="finished";state.game.loserId=holderId;state.game.reason=reason||"The fuse ran out.";
+    state.game.status="finished";state.game.loserId=holderId;state.game.reason=reason||"The orb timer ran out.";
     if(state.tick){clearInterval(state.tick);state.tick=null;}
     broadcast(snapshot());show("resultScreen");renderResult();playTone(130,.45);
   }
@@ -126,7 +126,7 @@
       if(!state.game||state.game.status!=="playing")return;
       const left=Math.max(0,Math.ceil((state.game.endsAt-Date.now())/1000));
       updateTimer(left);
-      if(left<=0)finishRound(state.game.holderId,"The fuse ran out.");
+      if(left<=0)finishRound(state.game.holderId,"The orb timer ran out.");
     },100);
   }
   function updateTimer(left){
@@ -207,7 +207,7 @@
     const loser=state.game.loserId?playerName(state.game.loserId):"THE SQUAD";
     $("resultStamp").textContent="BOOM!";
     $("resultTitle").innerHTML=escapeHtml(loser.toUpperCase())+"<br><span>GOT CAUGHT.</span>";
-    $("resultCopy").textContent=state.game.reason||"The fuse ran out.";
+    $("resultCopy").textContent=state.game.reason||"The orb timer ran out.";
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
   }
