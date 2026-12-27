@@ -8,7 +8,8 @@ function toast(msg){const e=$("toast");e.textContent=msg;e.classList.add("show")
 function setConnection(ok,label){$("connectionDot").classList.toggle("online",ok);$("connectionLabel").textContent=label||(ok?"CONNECTED":"NOT CONNECTED");}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function playerName(id){const p=state.players.find(x=>x.id===id);return p?(p.id===state.localId?"YOU":"PLAYER "+(state.players.indexOf(p)+1)):"PLAYER";}
-function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game.holderId===state.localId;}
+function myProgress(){return state.game?.progress?.[state.localId]||null;}
+function isMyTurn(){return !!myProgress()?.active;}
 function playTone(freq=440,duration=.09){if(!state.sound||state.minimized)return;try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
 const free4Talk=window.Free4Talk();
 function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)free4Talk.sendTcpMessage(list,{app:"PASS_PANIC",...payload});}
@@ -17,7 +18,7 @@ function broadcastState(){if(state.host&&state.ready)sendTo(state.players.map(p=
 function sync(){broadcastState();render();}
 function showHome(){show("homeScreen");}
 function profileFrame(id,type){return free4Talk.createClientIframe(type,id,type==="name"?{fontSize:"12px",fontWeight:"600",color:"#f2f3f7"}:{width:"38px",height:"38px"});}
-function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+"/8 APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<2;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<2?"Waiting for 2+ people to open Pass Panic…":state.host?"Everyone's in. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
+function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+" APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<1;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<2?"Waiting for 2+ people to open Pass Panic…":state.host?"Everyone's in. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
 window.addEventListener("free4talk:me",event=>{
   const me=event.detail?.data||{};
   state.localId=String(me.id||"");state.role=me.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;
@@ -37,8 +38,8 @@ window.addEventListener("free4talk:display-mode",event=>{state.minimized=event.d
 window.addEventListener("free4talk:message",event=>{
   const from=event.detail?.from,d=event.detail?.data;
   if(!d||d.app!=="PASS_PANIC")return;
-  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))completeTask();
-  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))failTask(from,Number(d.taskSerial));
+  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing")completePlayer(from,Number(d.taskSerial));
+  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing")failPlayer(from,Number(d.taskSerial));
   else if(!state.host&&d.type==="STATE"){
     state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;
     if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}
