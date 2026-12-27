@@ -37,7 +37,7 @@ window.addEventListener("free4talk:display-mode",event=>{state.minimized=event.d
 window.addEventListener("free4talk:message",event=>{
   const from=event.detail?.from,d=event.detail?.data;
   if(!d||d.app!=="PASS_PANIC")return;
-  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial)&&!state.game.completedSerials?.includes(Number(d.taskSerial)))advanceTurn();
+  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))completeTask();
   else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))loseLife(from);
   else if(!state.host&&d.type==="STATE"){
     state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;
@@ -89,6 +89,13 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
     state.game.feedback=state.game.lives[playerId]>0?`INCORRECT — ${state.game.lives[playerId]} ${state.game.lives[playerId]===1?"LIFE":"LIVES"} LEFT`:"NO LIVES LEFT — ELIMINATED";state.game.feedbackType="wrong";broadcastState();render();playTone(190);
     if(state.game.lives[playerId]===0){const remaining=state.players.filter(p=>(state.game.lives[p.id]??state.game.livesPerPlayer)>0);if(remaining.length<=1){state.game.status="finished";state.game.winnerId=remaining[0]?.id||null;state.game.reason="Everyone else ran out of lives.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
       const next=nextEligibleIndex(state.game.holderIndex);if(next>=0){state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="PLAYER ELIMINATED — NEXT UP";state.game.feedbackType="info";assignTask();}}
+  }
+  function completeTask(){
+    if(!state.host||!state.game||state.game.status!=="playing")return;
+    const serial=Number(state.game.taskSerial);state.game.completedSerials=state.game.completedSerials||[];
+    if(state.game.completedSerials.includes(serial)||state.game.pendingCompleteSerial===serial)return;
+    state.game.pendingCompleteSerial=serial;state.game.feedback="✓ CORRECT — PASSING NOW";state.game.feedbackType="success";broadcastState();render();playTone(880);
+    setTimeout(()=>{if(state.game?.status==="playing"&&Number(state.game.taskSerial)===serial)advanceTurn();},300);
   }
   function finishRound(holderId,reason){
     if(!state.host||!state.game)return;
@@ -154,7 +161,7 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
       else area.innerHTML='<div class="waiting-turn"><span>✹</span><b>'+escapeHtml(playerName(state.game.holderId))+" IS PLAYING</b><small>Everyone can see the task. Only the holder can answer.</small></div>";
       return;
     }
-    const done=()=>{if(state.host)advanceTurn();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
+    const done=()=>{if(state.host)completeTask();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
     const success=()=>{feedback("✓ CORRECT — PASSING NOW");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
     const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)loseLife(state.localId);else sendToOwner({type:"WRONG",taskSerial:state.game.taskSerial});};
