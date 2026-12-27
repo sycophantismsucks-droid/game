@@ -14,7 +14,7 @@ A browser-based multiplayer party game for Free4Talk rooms.
 
 ## Task library
 
-The game includes **251 task templates** across arithmetic, number patterns, word scrambles, spelling, logic, memory, wire matching, reaction tests, sorting, counting, visual patterns, navigation, basic science, and classic crew-console tasks.
+The game includes **254 task templates** across arithmetic, number patterns, word scrambles, spelling, logic, memory, wire matching, reaction tests, sorting, counting, visual patterns, navigation, basic science, and classic crew-console tasks.
 
 Tasks are shuffled per round and are not repeated until the current deck has been exhausted. Many tasks generate fresh numbers, words, sequences, and answer choices each time they appear.
 
