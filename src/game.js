@@ -70,7 +70,7 @@
       const conn=state.peer.connect("bombsquad-"+room.toLowerCase(),{reliable:true});
       state.connections.set("host",conn);
       conn.on("open",()=>{conn.send({type:"join",name});setConnection(true,"CONNECTED");});
-      conn.on("data",data=>{if(data.type==="reject"){$("joinError").textContent=data.reason;return;}if(data.type==="snapshot")applySnapshot(data);});
+      conn.on("data",data=>{if(data.type==="reject"){$("joinError").textContent=data.reason;return;}if(data.type==="closed"){toast("The host closed the room.");leaveRoom();return;}if(data.type==="snapshot")applySnapshot(data);});
       conn.on("close",()=>{setConnection(false,"HOST DISCONNECTED");toast("The host connection was lost.");});
       conn.on("error",()=>{$("joinError").textContent="Couldn't connect. Check the code and try again.";});
     }catch(e){$("joinError").textContent="Couldn't connect. Check the code and try again.";}
@@ -211,7 +211,16 @@
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
   }
   function backToLobby(){if(state.host){state.game=null;state.deck=[];state.taskKey="";sync();showLobby();}else toast("Only the host can reset the room.");}
-  function leaveRoom(){if(state.host){toast("Host cannot leave while keeping the room open.");return;}const c=state.connections.get("host");if(c?.open)c.send({type:"leave"});state.peer?.destroy();state.peer=null;state.connections.clear();state.players=[];state.game=null;state.localId="";state.roomCode="";setConnection(false);show("homeScreen");}
+  function leaveRoom(){
+    if(state.host){
+      if(!window.confirm("Close this room for everyone?"))return;
+      broadcast({type:"closed"});
+    }else{
+      const c=state.connections.get("host");if(c?.open)c.send({type:"leave"});
+    }
+    if(state.tick){clearInterval(state.tick);state.tick=null;}
+    state.peer?.destroy();state.peer=null;state.connections.clear();state.players=[];state.game=null;state.localId="";state.roomCode="";state.host=false;state.taskKey="";setConnection(false);show("homeScreen");
+  }
   $("createRoomBtn").onclick=createRoom;
   $("showJoinBtn").onclick=()=>show("joinScreen");
   $("joinRoomBtn").onclick=joinRoom;
