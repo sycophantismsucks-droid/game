@@ -28,9 +28,10 @@ window.addEventListener("free4talk:participant-list",event=>{
   state.players=Array.isArray(list)?list.filter(p=>p&&p.id).map(p=>({id:String(p.id),role:p.role||"GUEST"})):[];
   state.players.sort((a,b)=>a.id===state.localId?-1:b.id===state.localId?1:0);state.listReceived=true;
   if(state.host&&state.game?.status==="playing"){
-    const i=state.players.findIndex(p=>p.id===state.game.holderId);
-    if(i>=0){state.game.holderIndex=i;broadcastState();}
-    else if(state.players.length){state.game.holderIndex=Math.min(state.game.holderIndex,state.players.length-1);state.game.holderId=state.players[state.game.holderIndex].id;assignTask();}
+    const ids=new Set(state.players.map(p=>p.id));
+    Object.keys(state.game.progress||{}).forEach(id=>{if(!ids.has(id))delete state.game.progress[id];});
+    state.players.forEach(p=>{if(!state.game.progress[p.id])state.game.progress[p.id]=newPlayerProgress(p.id);});
+    checkWinner();broadcastState();
   }else if(state.host)broadcastState();
   renderHome();if(state.game)render();
 });
@@ -65,30 +66,26 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
   function render(){if(!state.game)return;if(state.game.status==="playing"){show("gameScreen");$("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");const mine=state.game.progress?.[state.localId];$("tasksCleared").textContent=mine?.tasksCleared||0;renderLifeBoard();$("taskFeedback").textContent=mine?.feedback||(mine?.active?"SOLVE YOUR TASK BEFORE TIME RUNS OUT":"YOU ARE ELIMINATED");$("taskFeedback").className=mine?.feedbackType==="wrong"?"feedback-wrong":mine?.feedbackType==="success"?"feedback-success":"";$("holderName").textContent=mine?.active?"YOU":"ELIMINATED";$("nextName").textContent=state.players.filter(p=>state.game.progress?.[p.id]?.active).length+" PLAYING";$("leaveGameBtn").textContent="BACK TO ROOM";$("turnOrder").innerHTML=state.players.map(p=>'<span class="turn-dot '+(state.game.progress?.[p.id]?.active?"current":"done")+'" title="'+escapeHtml(playerName(p.id))+'"></span>').join("");const left=mine?.active?Math.max(0,Math.ceil((mine.deadline-Date.now())/1000)):0;updateTimer(left);const key=mine?.task?.id+":"+mine?.taskSerial+":"+mine?.active;if(key!==state.taskKey){state.taskKey=key;renderTask();}if(!state.tick)startTicker();}}
   function renderLifeBoard(){
     const board=$("lifeBoard");if(!board||!state.game)return;
-    board.innerHTML=state.players.map(p=>{const lives=state.game.lives?.[p.id]??state.game.livesPerPlayer??3;const hearts=Array.from({length:state.game.livesPerPlayer||3},(_,i)=>i<lives?"♥":"♡").join(" ");return `<div class="life-player ${lives===0?"eliminated":""}"><span>${escapeHtml(playerName(p.id))}</span><b>${hearts}</b></div>`;}).join("");
+    board.innerHTML=state.players.map(p=>{const pr=state.game.progress?.[p.id],lives=pr?.lives??0;const hearts=Array.from({length:state.game.livesPerPlayer||3},(_,i)=>i<lives?"♥":"♡").join(" ");return `<div class="life-player ${pr?.active?"":"eliminated"}"><span>${escapeHtml(playerName(p.id))}</span><b>${hearts}</b><small>${pr?.active?"PLAYING":"OUT"}</small></div>`;}).join("");
   }
   function renderTask(){
     if(state.localTaskCleanup){state.localTaskCleanup();state.localTaskCleanup=null;}
-    const task=state.game.task;
-    if(!task)return;
-    const mine=isMyTurn();
+    const progress=myProgress();
+    const task=progress?.task;
+    if(!task||!progress.active){$("taskTitle").textContent="YOU'RE OUT";$("taskPrompt").textContent="The match continues for the remaining players."; $("taskCategory").textContent="ELIMINATED";$("taskContent").innerHTML='<div class="waiting-turn"><span>✦</span><b>KEEP WATCHING</b><small>Only your player is out. The others continue.</small></div>';return;}
+    const mine=true;
     $("taskCategory").textContent=task.category+" TASK";
     $("taskTitle").textContent=task.title;
     $("taskPrompt").textContent=task.prompt;
     $("taskDifficulty").textContent="LEVEL "+task.difficulty;
-    $("taskFeedback").textContent=state.game.feedback|| (mine?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase());
-    $("taskFeedback").className=state.game.feedbackType==="wrong"?"feedback-wrong":state.game.feedbackType==="success"?"feedback-success":"";
+    $("taskFeedback").textContent=progress.feedback||"SOLVE YOUR TASK BEFORE TIME RUNS OUT";
+    $("taskFeedback").className=progress.feedbackType==="wrong"?"feedback-wrong":progress.feedbackType==="success"?"feedback-success":"";
     const area=$("taskContent");area.innerHTML="";
-    if(!mine){
-      if(task.kind==="choice")area.innerHTML='<div class="choice-grid spectator-options">'+task.options.map(o=>'<button class="task-choice" type="button" disabled>'+escapeHtml(o)+'</button>').join("")+'</div><div class="progress-note">ONLY '+escapeHtml(playerName(state.game.holderId).toUpperCase())+' CAN ANSWER</div>';
-      else if(task.kind==="input")area.innerHTML='<div class="answer-row"><input class="answer-input" disabled placeholder="ANSWERING: '+escapeHtml(playerName(state.game.holderId).toUpperCase())+'"></div>';
-      else area.innerHTML='<div class="waiting-turn"><span>✹</span><b>'+escapeHtml(playerName(state.game.holderId))+" IS PLAYING</b><small>Everyone can see the task. Only the holder can answer.</small></div>";
-      return;
-    }
-    const done=()=>{if(state.host)completeTask();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
+    const serial=progress.taskSerial;
+    const done=()=>{if(state.host)completePlayer(state.localId,serial);else sendToOwner({type:"COMPLETE",taskSerial:serial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
-    const success=()=>{feedback("✓ CORRECT — PASSING NOW");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
-    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)failTask(state.localId,state.game.taskSerial);else sendToOwner({type:"WRONG",taskSerial:state.game.taskSerial});};
+    const success=()=>{feedback("✓ CORRECT — NEXT TASK");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
+    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)failPlayer(state.localId,serial);else sendToOwner({type:"WRONG",taskSerial:serial});};
     if(task.kind==="swipe"){
       area.innerHTML='<div class="swipe-task"><div class="swipe-track"><div class="swipe-fill" id="swipeFill"></div><input class="swipe-range" id="swipeRange" type="range" min="0" max="100" value="0" aria-label="Swipe card across reader"></div><div class="progress-note">DRAG THE CARD ALL THE WAY ACROSS</div></div>';
       const slider=$("swipeRange");slider.addEventListener("input",()=>{$("swipeFill").style.width=slider.value+"%";if(Number(slider.value)>=100)success();});
