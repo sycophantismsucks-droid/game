@@ -61,7 +61,6 @@
 
 
 /* Clean, compact creator credit. No frame, no arrow, no badge. */
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
 #homeScreen .start-stack{display:flex!important;position:static!important;flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
 #homeScreen #startGameBtn{position:static!important;display:block!important;margin:0!important}
 #homeScreen .creator-signature,
