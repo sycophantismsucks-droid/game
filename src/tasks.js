@@ -21,7 +21,7 @@
   add("WORDS","input","WORD SCRAMBLE",[
     "Unscramble these letters: {letters}", "Rearrange the letters into a word: {letters}",
     "Decode this mixed-up word: {letters}", "Put these letters in the right order: {letters}",
-    "Find the hidden word: {letters}", "Unscramble the word before the fuse runs out: {letters}",
+    "Find the hidden word: {letters}", "Unscramble the word before the timer runs out: {letters}",
     "Fix the scrambled letters: {letters}", "Make one common word from: {letters}"
   ],1);
   add("SPELLING","choice","SPELL CHECK",[
@@ -274,5 +274,5 @@
     create(t){const payload=makePayload(t);return {...t,...payload,prompt:payload.prompt||t.prompt};},
     shuffled(){return shuffle(bank);}
   };
-  window.BombTasks = api;
+  window.PassTasks = api;
 })();
