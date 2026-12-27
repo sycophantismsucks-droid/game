@@ -78,9 +78,8 @@
   function applySnapshot(data){
     state.players=data.players||[];state.roomCode=data.roomCode||state.roomCode;state.game=data.game||null;
     setConnection(true,state.host?"ROOM HOSTED":"CONNECTED");
-    if(state.game&&state.game.status==="playing"){show("gameScreen");render();}
-    else if(state.game&&state.game.status==="finished"){show("resultScreen");renderResult();}
-    else {showLobby();renderLobby();}
+    if(state.game&&state.game.status==="playing"){show("gameScreen");if(!state.tick)startTicker();render();}
+    else {if(state.tick){clearInterval(state.tick);state.tick=null;}if(state.game&&state.game.status==="finished"){show("resultScreen");renderResult();}else{showLobby();renderLobby();}}
   }
   function renderLobby(){
     $("roomCodeDisplay").textContent=state.roomCode||"------";
@@ -150,7 +149,7 @@
       const left=Math.max(0,Math.ceil((state.game.endsAt-Date.now())/1000));updateTimer(left);
       const key=state.game.task?.id+":"+state.game.taskSerial+":"+state.game.holderId;
       if(key!==state.taskKey){state.taskKey=key;renderTask();}
-      if(state.host&&!state.tick)startTicker();
+      if(!state.tick)startTicker();
     }
   }
   function renderTask(){
