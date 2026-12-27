@@ -65,3 +65,14 @@
 .creator-signature span{display:block;color:#ff9a78;font:700 9px var(--mono);letter-spacing:2px;margin-bottom:5px}
 .creator-signature strong{display:block;color:#fff;font:700 clamp(18px,2.2vw,25px) var(--display);letter-spacing:2px;text-shadow:0 0 14px #ff6b3d99}
 @media(max-width:560px){.lobby-bottom{align-items:center}.start-stack{width:100%;max-width:270px}.creator-signature strong{font-size:21px}}
+
+
+/* Pin creator credit directly beneath START GAME */
+#homeScreen .lobby-bottom{position:relative;overflow:visible}
+#homeScreen .start-stack{position:relative;display:block!important;flex:none!important;min-width:190px;padding-bottom:104px;overflow:visible;z-index:5}
+#homeScreen #startGameBtn{display:block;position:relative;z-index:2;margin:0 auto}
+#homeScreen .creator-signature{display:flex!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:62px;left:50%;transform:translateX(-50%) rotate(-1deg)!important;width:250px;min-height:68px;flex-direction:column;justify-content:center;align-items:center;z-index:20;border:3px solid #ff2929!important;background:#17131b!important;box-shadow:0 0 0 2px #17131b,0 0 20px #ff292988!important;padding:10px 8px!important}
+#homeScreen .creator-signature:before{content:'↑';position:absolute;left:50%;top:-37px;transform:translateX(-50%);color:#ff2929;font:900 34px/1 var(--display);text-shadow:0 0 10px #ff2929}
+#homeScreen .creator-signature span{font-size:10px!important;color:#ffaaa0!important;letter-spacing:2px!important}
+#homeScreen .creator-signature strong{font-size:27px!important;color:#fff!important;letter-spacing:2px!important}
+@media(max-width:560px){#homeScreen .start-stack{width:100%;max-width:270px;margin:0 auto}#homeScreen .creator-signature{width:230px;top:62px}}
