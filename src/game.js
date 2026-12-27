@@ -168,7 +168,10 @@
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
     const success=()=>{feedback("TASK COMPLETE — PASSING…");playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);setTimeout(done,350);};
     const fail=()=>{feedback("NOT QUITE. TRY AGAIN.");playTone(190);};
-    if(task.kind==="input"){
+    if(task.kind==="swipe"){
+      area.innerHTML='<div class="swipe-task"><div class="swipe-track"><div class="swipe-fill" id="swipeFill"></div><input class="swipe-range" id="swipeRange" type="range" min="0" max="100" value="0" aria-label="Swipe card across reader"></div><div class="progress-note">DRAG THE CARD ALL THE WAY ACROSS</div></div>';
+      const slider=$("swipeRange");slider.addEventListener("input",()=>{$("swipeFill").style.width=slider.value+"%";if(Number(slider.value)>=100)success();});
+    }else if(task.kind==="input"){
       area.innerHTML='<div class="answer-row"><input class="answer-input" id="taskAnswer" placeholder="'+escapeHtml(task.placeholder||"YOUR ANSWER")+'" autocomplete="off"><button class="task-action" id="submitAnswer">SUBMIT ↗</button></div>';
       const check=()=>{const v=$("taskAnswer").value.trim().toLowerCase().replace(/\s+/g,"");const a=String(task.answer).trim().toLowerCase().replace(/\s+/g,"");if(v===a)success();else fail();};
       $("submitAnswer").onclick=check;$("taskAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});$("taskAnswer").focus();
