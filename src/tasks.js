@@ -272,7 +272,7 @@
     all: bank,
     get count(){return bank.length;},
     create(t){const payload=makePayload(t);return {...t,...payload,prompt:payload.prompt||t.prompt};},
-    shuffled(){return shuffle(bank);}
+    shuffled(){return shuffle(bank.filter(task=>task.kind!=="swipe"));}
   };
   window.PassTasks = api;
 })();
