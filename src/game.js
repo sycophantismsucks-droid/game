@@ -81,9 +81,9 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"OPEN INSIDE FREE4TALK");$(
       $("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");
       $("tasksCleared").textContent=state.game.tasksCleared;
       const holder=playerName(state.game.holderId),next=state.players[(state.game.holderIndex+1)%state.players.length];
-      $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?.name?.toUpperCase()||"—";
+      $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?playerName(next.id).toUpperCase():"—";
       $("leaveGameBtn").textContent="BACK TO ROOM";
-      $("turnOrder").innerHTML=state.players.map((p,i)=>'<span class="turn-dot '+(i===state.game.holderIndex?"current":i<state.game.holderIndex?"done":"")+'" title="'+escapeHtml(p.name)+'"></span>').join("");
+      $("turnOrder").innerHTML=state.players.map((p,i)=>'<span class="turn-dot '+(i===state.game.holderIndex?"current":i<state.game.holderIndex?"done":"")+'" title="'+escapeHtml(p.id===state.localId?"YOU":"PLAYER "+(i+1))+'"></span>').join("");
       const left=Math.max(0,Math.ceil((state.game.endsAt-Date.now())/1000));updateTimer(left);
       const key=state.game.task?.id+":"+state.game.taskSerial+":"+state.game.holderId;
       if(key!==state.taskKey){state.taskKey=key;renderTask();}
@@ -147,25 +147,12 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"OPEN INSIDE FREE4TALK");$(
     $("resultCopy").textContent=state.game.reason||"The orb timer ran out.";
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
+    $("backLobbyBtn").style.display=state.host?"inline-block":"none";
   }
-  function backToLobby(){if(state.host){state.game=null;state.deck=[];state.taskKey="";broadcastState();showHome();renderHome();}}
-  function leaveRoom(){if(state.tick){clearInterval(state.tick);state.tick=null;}showHome();toast("Reopen Pass Panic to rejoin.");}
-  $("createRoomBtn").onclick=createRoom;
-  $("showJoinBtn").onclick=()=>show("joinScreen");
-  $("joinRoomBtn").onclick=joinRoom;
+  function backToLobby(){if(!state.host)return;state.game=null;state.deck=[];state.taskKey="";broadcastState();showHome();renderHome();}
   $("startGameBtn").onclick=startGame;
-  $("copyCodeBtn").onclick=()=>navigator.clipboard?.writeText(state.roomCode).then(()=>toast("ROOM CODE COPIED")).catch(()=>toast("CODE: "+state.roomCode));
   $("playAgainBtn").onclick=()=>{if(state.host)startGame();};
   $("backLobbyBtn").onclick=backToLobby;
-  $("leaveGameBtn").onclick=()=>{showHome();};
-  $("soundToggle").onclick=()=>{state.sound=!state.sound;$("soundToggle").style.color=state.sound?"var(--orange)":"var(--muted)";toast(state.sound?"SOUND ON":"SOUND OFF");};
-  document.querySelectorAll("[data-screen]").forEach(b=>b.onclick=()=>show(b.dataset.screen));
-  $("roomCodeInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
-  $("roomCodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom();});
-  window.addEventListener("beforeunload",()=>{if(state.tick)clearInterval(state.tick);});
-  setConnection(false);
-
-  $("startGameBtn").onclick=startGame;$("playAgainBtn").onclick=()=>{if(state.host)startGame();};$("backLobbyBtn").onclick=backToLobby;
   $("leaveGameBtn").onclick=()=>showHome();
   $("soundToggle").onclick=()=>{state.sound=!state.sound;$("soundToggle").style.color=state.sound?"var(--orange)":"var(--muted)";toast(state.sound?"SOUND ON":"SOUND OFF");};
   window.addEventListener("beforeunload",()=>{if(state.tick)clearInterval(state.tick);});
