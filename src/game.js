@@ -188,10 +188,42 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
       area.querySelectorAll(".wire-button").forEach(btn=>btn.onclick=()=>{const side=btn.dataset.side,v=btn.dataset.v;if(matched.has(v))return;if(!selected){selected={side,v};btn.classList.add("selected");return;}if(selected.side===side){area.querySelectorAll(".wire-button").forEach(x=>x.classList.remove("selected"));selected={side,v};btn.classList.add("selected");return;}const ok=selected.v===v;area.querySelectorAll(".wire-button").forEach(x=>x.classList.remove("selected"));if(ok){matched.add(v);area.querySelectorAll('.wire-button[data-v="'+v+'"]').forEach(x=>x.classList.add("matched"));$("wireProgress").textContent=matched.size+" / 4 WIRES CONNECTED";if(matched.size===4)success();}else fail();selected=null;});
     }else if(task.kind==="reaction"){
       area.innerHTML='<div class="reaction-wrap"><div class="progress-note" id="reactionNote">WAIT FOR THE GREEN SIGNAL…</div><button class="reaction-button" id="reactionButton" disabled>WAIT</button></div>';
-      let ready=false,timer=null;const arm=()=>{ready=false;$("reactionButton").disabled=true;$("reactionButton").classList.remove("go");$("reactionButton").textContent="WAIT";$("reactionNote").textContent="WAIT FOR THE GREEN SIGNAL…";timer=setTimeout(()=>{if(!area.isConnected)return;ready=true;$("reactionButton").disabled=false;$("reactionButton").classList.add("go");$("reactionButton").textContent="TAP NOW!";$("reactionNote").textContent="GO!";playTone(700);},task.delay+Math.floor(Math.random()*1000));};
+      let ready=false,delayTimer=null,windowTimer=null,locked=false;
+      const arm=()=>{
+        ready=false;locked=false;
+        const button=$("reactionButton"),note=$("reactionNote");
+        if(!button||!note||!area.isConnected)return;
+        button.disabled=true;button.classList.remove("go");button.textContent="WAIT";
+        note.textContent="WAIT FOR THE GREEN SIGNAL…";
+        delayTimer=setTimeout(()=>{
+          if(!area.isConnected||locked)return;
+          ready=true;button.disabled=false;button.classList.add("go");button.textContent="TAP NOW!";
+          note.textContent="GO! TAP BEFORE IT TURNS RED";playTone(700);
+          windowTimer=setTimeout(()=>{
+            if(!area.isConnected||locked||!ready)return;
+            locked=true;ready=false;button.disabled=true;button.classList.remove("go");
+            button.textContent="TOO SLOW";note.textContent="✕ TOO SLOW — LIFE LOST";
+            fail();
+            delayTimer=setTimeout(()=>{if(area.isConnected)arm();},900);
+          },1200);
+        },Math.max(500,Number(task.delay)||1800)+Math.floor(Math.random()*900));
+      };
       arm();
-      $("reactionButton").onclick=()=>{if(!ready){if(timer)clearTimeout(timer);fail();$("reactionNote").textContent="TOO EARLY — RESETTING";setTimeout(()=>{if(area.isConnected)arm();},700);return;}success();};
-      state.localTaskCleanup=()=>{if(timer)clearTimeout(timer);};
+      $("reactionButton").onclick=()=>{
+        if(locked||!area.isConnected)return;
+        if(!ready){
+          locked=true;if(delayTimer)clearTimeout(delayTimer);
+          $("reactionButton").disabled=true;$("reactionButton").textContent="TOO EARLY";
+          $("reactionNote").textContent="✕ TOO EARLY — LIFE LOST";fail();
+          delayTimer=setTimeout(()=>{if(area.isConnected)arm();},900);return;
+        }
+        locked=true;ready=false;if(windowTimer)clearTimeout(windowTimer);
+        $("reactionButton").disabled=true;$("reactionButton").classList.remove("go");
+        $("reactionButton").textContent="NICE!";
+        $("reactionNote").textContent="✓ PERFECT TIMING";
+        success();
+      };
+      state.localTaskCleanup=()=>{if(delayTimer)clearTimeout(delayTimer);if(windowTimer)clearTimeout(windowTimer);};
     }else if(task.kind==="order"){
       const expected=String(task.answer).split("|");let pos=0;
       area.innerHTML='<div class="sort-list">'+task.values.map(v=>'<button class="sort-item" data-v="'+v+'">'+v+'</button>').join("")+'</div><div class="progress-note" id="orderProgress">TAP IN THE CORRECT ORDER · 0/'+expected.length+'</div>';
