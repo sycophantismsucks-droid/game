@@ -1,0 +1,215 @@
+(() => {
+  const bank = [];
+  const add = (category, kind, title, prompts, difficulty=1) => prompts.forEach((prompt, i) => bank.push({
+    id: category.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+(bank.length+1),
+    category, kind, title, prompt, difficulty
+  }));
+
+  add("MATH","input","QUICK CALC",[
+    "Solve: {a} + {b} = ?", "Solve: {a} − {b} = ?", "Solve: {a} × {b} = ?",
+    "Solve: {a} ÷ {b} = ?", "What is {a}% of {b}?", "Double {a}, then add {b}.",
+    "Add {a}, {b}, and {c}.", "What is {a} squared?", "Solve: {a} ×  {b} − {c}.",
+    "Find the missing number: {a} + ? = {b}.", "Find the missing number: ? × {a} = {b}.",
+    "What is half of {a}, plus {b}?"
+  ],1);
+  add("NUMBERS","input","NUMBER SEQUENCE",[
+    "Continue the sequence: {seq}", "What number comes next? {seq}",
+    "Fill the gap: {seq}", "Find the next number in this pattern: {seq}",
+    "Continue the pattern: {seq}", "One number is missing. What is it? {seq}",
+    "What comes after this sequence? {seq}", "Complete the number chain: {seq}"
+  ],2);
+  add("WORDS","input","WORD SCRAMBLE",[
+    "Unscramble these letters: {letters}", "Rearrange the letters into a word: {letters}",
+    "Decode this mixed-up word: {letters}", "Put these letters in the right order: {letters}",
+    "Find the hidden word: {letters}", "Unscramble the word before the fuse runs out: {letters}",
+    "Fix the scrambled letters: {letters}", "Make one common word from: {letters}"
+  ],1);
+  add("SPELLING","choice","SPELL CHECK",[
+    "Choose the correctly spelled word.", "Which spelling is correct?",
+    "Spot the correctly written word.", "Select the real spelling."
+  ],1);
+  add("LOGIC","choice","ODD ONE OUT",[
+    "Three belong together. Pick the odd one out.", "Find the item that doesn't fit.",
+    "Which one breaks the pattern?", "Spot the outsider."
+  ],2);
+  add("LOGIC","choice","LOGIC CHECK",[
+    "Choose the only statement that must be true.", "Which option completes the logic?",
+    "Find the only valid conclusion.", "Pick the statement that follows the rule."
+  ],2);
+  add("MEMORY","memory","MEMORY FLASH",[
+    "Memorize the sequence, then repeat it.", "Watch carefully. Repeat the flashing pattern.",
+    "Remember the order and tap it back.", "Copy the sequence from memory.",
+    "Keep your eyes open. Repeat the pattern.", "Memorize the symbols in order."
+  ],2);
+  add("WIRES","wires","FIX THE WIRES",[
+    "Connect each colour to its matching socket.", "Reconnect the four matching wires.",
+    "Restore the circuit by pairing the colours.", "Match every wire with its socket.",
+    "The circuit is scrambled. Reconnect all pairs.", "Pair the matching wire terminals."
+  ],1);
+  add("REACTION","reaction","REACTION TEST",[
+    "Wait for the green signal, then hit it. Don't jump early.", "Hold steady. Tap only when the signal turns green.",
+    "Wait for the target to appear, then react quickly.", "Don't blink. Tap when the signal changes.",
+    "The light will change. Hit it as soon as it does.", "Wait for the GO signal. Early taps fail."
+  ],2);
+  add("SORTING","order","SORT IT OUT",[
+    "Tap the numbers from smallest to largest.", "Put these values in ascending order.",
+    "Sort the digits from lowest to highest.", "Arrange the numbers in increasing order.",
+    "Tap the letters in alphabetical order.", "Sort the symbols in the order shown by their labels."
+  ],1);
+  add("COUNTING","input","COUNT THE OBJECTS",[
+    "Count the shapes shown below.", "How many symbols are there?",
+    "Count carefully. Enter the total.", "How many objects are on screen?",
+    "Count the icons before answering.", "Enter the number of matching shapes."
+  ],1);
+  add("PATTERNS","choice","PATTERN LOCK",[
+    "Choose the symbol that comes next.", "Complete the repeating pattern.",
+    "Which tile finishes the sequence?", "Find the missing shape.",
+    "Unlock the pattern by choosing the next tile.", "Select the next item in the visual sequence."
+  ],2);
+  add("DIRECTION","choice","NAVIGATION",[
+    "Follow the directions and choose the final position.", "Where do you end up after these moves?",
+    "Trace the route. Select the destination.", "Follow the arrow sequence to find the endpoint."
+  ],2);
+  add("SCIENCE","choice","QUICK KNOWLEDGE",[
+    "Pick the correct basic science fact.", "Choose the right answer to this quick science check.",
+    "One answer is scientifically correct. Find it.", "Select the correct everyday science answer."
+  ],2);
+  add("CLASSIC","choice","CARD MATCH",[
+    "Find the matching pair.", "Select the two identical symbols.",
+    "Match the two cards that are the same.", "Find the duplicate symbol."
+  ],1);
+  add("CLASSIC","input","CARD ACCESS",[
+    "Enter the four-digit access code shown in the clue.", "Decode the access code from the clue.",
+    "The keypad is locked. Enter the code.", "Read the clue and unlock the panel."
+  ],2);
+  add("CLASSIC","wires","POWER ROUTING",[
+    "Route power by matching each terminal.", "Restore power: connect every matching terminal.",
+    "The power grid is disconnected. Pair the terminals.", "Reconnect the control panel."
+  ],2);
+  add("CLASSIC","order","SAMPLE SORT",[
+    "Sort the samples by their numbered labels.", "Put the sample tubes in numerical order.",
+    "Arrange the sample codes from low to high.", "Sort the cargo in the requested order."
+  ],1);
+  add("VISUAL","choice","SHAPE SCAN",[
+    "Find the shape that appears most often.", "Which shape is missing from the row?",
+    "Choose the rotated version of the target.", "Spot the one shape that is different."
+  ],2);
+  add("PRECISION","reaction","TARGET TAP",[
+    "Hit the moving target when it enters the circle.", "Wait for the target to cross the marker, then tap.",
+    "Tap the target only when it reaches the centre.", "Stop the moving marker inside the highlighted zone."
+  ],3);
+  add("MEMORY","memory","SEQUENCE RECALL",[
+    "Remember the digits and repeat them in order.", "Watch the tiles. Repeat the exact sequence.",
+    "Memorize the colour order, then replay it.", "Repeat the flashing sequence without a mistake."
+  ],3);
+  add("WORDS","choice","WORD PAIR",[
+    "Choose the word that means the opposite.", "Pick the closest synonym.",
+    "Select the word that completes the phrase.", "Find the word that doesn't belong."
+  ],1);
+  add("MATH","choice","NUMBER COMPARE",[
+    "Choose the larger value.", "Which expression has the greater result?",
+    "Select the smallest fraction.", "Which calculation equals the target?"
+  ],2);
+  add("LOGIC","input","MISSING VALUE",[
+    "Find the missing value: {a}, {b}, ?, {d}.", "Complete the equation: {a} × ? = {b}.",
+    "A number plus {a} equals {b}. What is it?", "Find the missing number in the chain: {seq}"
+  ],2);
+  add("COUNTING","choice","ICON COUNT",[
+    "Which number matches the highlighted icon count?", "Select the correct total.",
+    "Choose how many times the target appears.", "Pick the count of the repeated symbol."
+  ],1);
+  add("CLASSIC","input","DATA UPLOAD",[
+    "Enter the sum of the three displayed data packets.", "Calculate the checksum shown on screen.",
+    "Add the packet values to verify the upload.", "Enter the total to complete the upload."
+  ],2);
+  add("CLASSIC","choice","SHIELD CALIBRATION",[
+    "Choose the shield setting that matches the target.", "Find the matching shield symbol.",
+    "Select the correct shield alignment.", "Choose the panel with the matching pattern."
+  ],2);
+  add("CLASSIC","order","ASTEROID TRACK",[
+    "Tap the incoming objects in order of size.", "Sort the objects from nearest to farthest.",
+    "Clear the numbered targets in ascending order.", "Select the orbit markers in numerical order."
+  ],2);
+  add("PATTERNS","input","PATTERN CODE",[
+    "Enter the next number in the pattern: {seq}", "What comes next in this sequence? {seq}",
+    "Complete the code: {seq}", "Find the missing number: {seq}"
+  ],2);
+  add("DIRECTION","order","ROUTE TRACE",[
+    "Tap the compass directions in the displayed route.", "Repeat the route from north to the destination.",
+    "Follow the arrows in the correct order.", "Trace the route by tapping each direction."
+  ],2);
+
+  const words = ["PLANET","GARDEN","POCKET","STREAM","BRIDGE","MARKET","SILVER","CANDLE","WINDOW","BUTTON","ORANGE","MONKEY","CASTLE","BOTTLE","ROCKET","TUNNEL","PENCIL","JUNGLE","CIRCLE","MAGNET"];
+  const shuffle = a => [...a].sort(() => Math.random()-.5);
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+  const scramble = s => { let x=s; while(x===s) x=shuffle(s.split("")).join(""); return x; };
+  const shapes = ["▲","●","■","◆","★","⬟","♥","✚"];
+  const colors = ["RED","BLUE","GREEN","YELLOW"];
+  const spelling = [["BEAUTIFUL","BEUTIFUL","BEAUTIFULL","BEATIFUL"],["SEPARATE","SEPERATE","SEPARATT","SEPARITE"],["NECESSARY","NECCESSARY","NECESARY","NECESSERY"],["CALENDAR","CALENDER","CALLENDAR","CALANDER"],["BEGINNING","BEGGINING","BEGINING","BEGENNING"]];
+  const science = [
+    ["Which planet is known as the Red Planet?",["Venus","Mars","Jupiter","Mercury"],"Mars"],
+    ["Which gas do plants absorb?",["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],"Carbon dioxide"],
+    ["What is H₂O commonly called?",["Salt","Water","Oxygen","Sugar"],"Water"],
+    ["Which force pulls objects toward Earth?",["Friction","Magnetism","Gravity","Pressure"],"Gravity"],
+    ["Which organ pumps blood around the body?",["Lungs","Heart","Liver","Kidney"],"Heart"],
+    ["At what temperature does water freeze (°C)?",["0","10","32","100"],"0"]
+  ];
+  const vocab = [
+    ["Choose the opposite of 'ancient'.",["Old","Modern","Historic","Early"],"Modern"],
+    ["Choose a synonym for 'rapid'.",["Slow","Quick","Quiet","Weak"],"Quick"],
+    ["Which word means 'to observe carefully'?",["Ignore","Inspect","Forget","Scatter"],"Inspect"],
+    ["Choose the opposite of 'expand'.",["Increase","Stretch","Contract","Extend"],"Contract"],
+    ["Choose a synonym for 'tiny'.",["Huge","Minute","Heavy","Wide"],"Minute"]
+  ];
+
+  function makePayload(t) {
+    const p = {};
+    if (t.kind==="input") {
+      if (t.category==="MATH" || t.category==="LOGIC" || t.category==="MISSING VALUE" || t.title==="QUICK CALC") {
+        const a=rand(4,18), b=rand(2,12), c=rand(1,9), op=rand(0,5);
+        if(op===0){p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{c}",c);p.answer=String(a+b);}
+        else if(op===1){const hi=Math.max(a,b),lo=Math.min(a,b);p.prompt=t.prompt.replace("{a}",hi).replace("{b}",lo).replace("{c}",c);p.answer=String(hi-lo);}
+        else if(op===2){p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{c}",c);p.answer=String(a*b);}
+        else if(op===3){p.prompt="Solve: "+(a*b)+" ÷ "+a+" = ?";p.answer=String(b);}
+        else if(op===4){p.prompt="What is "+a+" squared?";p.answer=String(a*a);}
+        else {p.prompt="Find the missing number: "+a+" + ? = "+(a+b);p.answer=String(b);}
+      } else if(t.title==="WORD SCRAMBLE") {
+        const w=pick(words); p.prompt=t.prompt.replace("{letters}",scramble(w)); p.answer=w.toLowerCase();
+      } else if(t.title==="NUMBER SEQUENCE" || t.title==="PATTERN CODE") {
+        const start=rand(1,9),step=rand(2,7),seq=[0,1,2,3].map(i=>start+i*step); p.prompt=t.prompt.replace("{seq}",seq.join(", ")+", ?");p.answer=String(seq[4]||start+4*step);
+      } else if(t.title==="COUNT THE OBJECTS" || t.title==="DATA UPLOAD" || t.title==="CARD ACCESS") {
+        const n=rand(5,12);p.prompt="Count the symbols shown: "+Array.from({length:n},()=>pick(["◆","●","▲","✦"])).join(" ");p.answer=String(n);
+      } else {
+        const a=rand(3,15),b=rand(16,35);p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{d}",b+rand(3,8)).replace("{seq}",[a,a+2,a+4,"?"].join(", "));p.answer=String(b-a);
+      }
+      p.placeholder="TYPE YOUR ANSWER";
+    }
+    if(t.kind==="choice") {
+      let opts,answer;
+      if(t.title==="SPELL CHECK"){const row=pick(spelling);answer=row[0];opts=shuffle(row);}
+      else if(t.title==="QUICK KNOWLEDGE"){const row=pick(science);p.prompt=row[0];opts=row[1];answer=row[2];}
+      else if(t.title==="WORD PAIR"){const row=pick(vocab);p.prompt=row[0];opts=row[1];answer=row[2];}
+      else if(t.title==="ODD ONE OUT"){const groups=[["APPLE","BANANA","CARROT","GRAPE"],["MERCURY","VENUS","MARS","OAK"],["SQUARE","TRIANGLE","CIRCLE","BANANA"],["EAGLE","ROBIN","SHARK","SPARROW"]];const g=pick(groups);answer=g.find(x=>x==="CARROT"||x==="OAK"||x==="BANANA"||x==="SHARK");opts=shuffle(g);}
+      else if(t.title==="NAVIGATION"){const dirs=["NORTH","EAST","SOUTH","WEST"];const correct=pick(dirs);answer=correct;opts=shuffle(dirs);p.prompt="Follow the route: ↑ → ↓. Which direction is the final arrow pointing?";}
+      else if(t.title==="PATTERN LOCK"||t.title==="SHAPE SCAN"||t.title==="SHIELD CALIBRATION"){const s=pick(shapes),next=shapes[(shapes.indexOf(s)+2)%shapes.length];answer=next;opts=shuffle([next,pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next))]);p.prompt="Pattern: "+s+"  "+next+"  "+s+"  "+next+"  "+s+"  ?";}
+      else if(t.title==="NUMBER COMPARE"){const a=rand(4,20),b=rand(21,40);answer=String(b);opts=shuffle([String(a),String(b),String(a+b),String(b-a)]);p.prompt="Which value is largest: "+a+" + 2, "+b+", "+a+" × 2, or "+(b-a)+"?";answer=String(Math.max(a+2,b,a*2,b-a));opts=shuffle([String(a+2),String(b),String(a*2),String(b-a)]);}
+      else {const target=pick(shapes);answer=target;opts=shuffle([target,...shuffle(shapes.filter(x=>x!==target)).slice(0,3)]);p.prompt="Choose the symbol that matches the target: "+target;}
+      p.options=opts;p.answer=String(answer);
+    }
+    if(t.kind==="memory"){p.sequence=Array.from({length:rand(4,6)},()=>rand(1,4));p.options=["1","2","3","4"];p.answer=p.sequence.join("");}
+    if(t.kind==="wires"){p.pairs=shuffle(["RED","BLUE","GREEN","YELLOW"]);p.answer=p.pairs.join("|");}
+    if(t.kind==="reaction"){p.delay=rand(1600,4200);p.target=rand(250,900);p.answer="tap";}
+    if(t.kind==="order"){const values=t.title==="ROUTE TRACE"?shuffle(["N","E","S","W"]).slice(0,4):shuffle([rand(1,9),rand(10,19),rand(20,29),rand(30,39)]);p.values=values;p.answer=(t.title==="ROUTE TRACE"?values:values.slice().sort((a,b)=>a-b)).join("|");}
+    if(t.kind==="count"){const symbol=pick(shapes.slice(0,4)),n=rand(5,12);p.symbol=symbol;p.count=n;p.answer=String(n);}
+    return p;
+  }
+
+  const api = {
+    all: bank,
+    get count(){return bank.length;},
+    create(t){const payload=makePayload(t);return {...t,...payload,prompt:payload.prompt||t.prompt};},
+    shuffled(){return shuffle(bank);}
+  };
+  window.BombTasks = api;
+})();
