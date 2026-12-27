@@ -59,48 +59,32 @@
 }
 
 
-/* Creator signature directly beneath the main lobby action */
-.start-stack{display:flex;flex-direction:column;align-items:center;gap:13px;min-width:190px}
-.creator-signature{width:100%;text-align:center;padding:12px 10px 13px;border:2px solid var(--orange);background:linear-gradient(135deg,#ff6b3d20,#ff6b3d08);box-shadow:0 0 24px #ff6b3d22, inset 0 0 18px #ff6b3d0c;transform:rotate(-1deg)}
-.creator-signature span{display:block;color:#ff9a78;font:700 9px var(--mono);letter-spacing:2px;margin-bottom:5px}
-.creator-signature strong{display:block;color:#fff;font:700 clamp(18px,2.2vw,25px) var(--display);letter-spacing:2px;text-shadow:0 0 14px #ff6b3d99}
-@media(max-width:560px){.lobby-bottom{align-items:center}.start-stack{width:100%;max-width:270px}.creator-signature strong{font-size:21px}}
 
-
-/* Pin creator credit directly beneath START GAME */
-#homeScreen .lobby-bottom{position:relative;overflow:visible}
-#homeScreen .start-stack{position:relative;display:block!important;flex:none!important;min-width:190px;padding-bottom:104px;overflow:visible;z-index:5}
-#homeScreen #startGameBtn{display:block;position:relative;z-index:2;margin:0 auto}
-#homeScreen .creator-signature{display:flex!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:62px;left:50%;transform:translateX(-50%) rotate(-1deg)!important;width:250px;min-height:68px;flex-direction:column;justify-content:center;align-items:center;z-index:20;border:3px solid #ff2929!important;background:#17131b!important;box-shadow:0 0 0 2px #17131b,0 0 20px #ff292988!important;padding:10px 8px!important}
-#homeScreen .creator-signature:before{content:'↑';position:absolute;left:50%;top:-37px;transform:translateX(-50%);color:#ff2929;font:900 34px/1 var(--display);text-shadow:0 0 10px #ff2929}
-#homeScreen .creator-signature span{font-size:10px!important;color:#ffaaa0!important;letter-spacing:2px!important}
-#homeScreen .creator-signature strong{font-size:27px!important;color:#fff!important;letter-spacing:2px!important}
-@media(max-width:560px){#homeScreen .start-stack{width:100%;max-width:270px;margin:0 auto}#homeScreen .creator-signature{width:230px;top:62px}}
-
-
-/* Explicit mixed-case caption and separated uppercase creator name */
-#homeScreen .creator-signature{gap:8px!important}
-#homeScreen .creator-signature .creator-caption{text-transform:none!important;text-transform:initial!important;font:500 13px/1.25 var(--display)!important;letter-spacing:.2px!important;color:#ffaaa0!important;white-space:nowrap}
-#homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
-
-
-/* Lives, visible feedback and creator signature */
-.life-board{max-width:730px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.life-player{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1b2130;border:1px solid var(--line);font:11px var(--mono);color:var(--text)}
-.life-player b{color:#ff6b6b;letter-spacing:2px;font-size:15px}
-.life-player.eliminated{opacity:.45;text-decoration:line-through}
-#taskFeedback.feedback-wrong{color:#ff6474!important;font-weight:700}
-#taskFeedback.feedback-success{color:#8be0ae!important;font-weight:700}
-#homeScreen .creator-signature{gap:0!important;padding:12px 8px!important}
-#homeScreen .creator-signature .creator-caption{display:block!important;text-transform:none!important;font:500 14px/1.2 var(--display)!important;letter-spacing:.2px!important;margin:0 0 8px!important;color:#ffaaa0!important;white-space:nowrap}
-#homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
-
-
+/* Clean, compact creator credit. No frame, no arrow, no badge. */
 @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
-/* Soft, compact creator signature — no box, no arrow */
-#homeScreen .creator-signature:before{content:none!important;display:none!important}
-#homeScreen .creator-signature{display:flex!important;position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:auto!important;min-width:0!important;min-height:0!important;margin:12px auto 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:center!important}
-#homeScreen .creator-signature .creator-caption{display:block!important;margin:0!important;padding:0!important;color:#f2a8a0!important;font:600 12px/1.2 'Quicksand',sans-serif!important;letter-spacing:.5px!important;text-transform:lowercase!important}
-#homeScreen .creator-signature .creator-name{display:block!important;margin:0!important;padding:0!important;color:#f8e9ed!important;font:700 17px/1.25 'Quicksand',sans-serif!important;letter-spacing:1.3px!important;text-transform:uppercase!important;text-shadow:0 2px 10px #f2a8a033!important}
-#homeScreen .start-stack{display:flex!important;flex-direction:column!important;align-items:center!important;min-width:0!important;padding:0!important;overflow:visible!important}
-#homeScreen #startGameBtn{margin:0!important}
+#homeScreen .start-stack{display:flex!important;position:static!important;flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+#homeScreen #startGameBtn{position:static!important;display:block!important;margin:0!important}
+#homeScreen .creator-signature,
+#homeScreen .creator-signature:before,
+#homeScreen .creator-signature:after{all:unset!important;content:none!important;display:none!important}
+#homeScreen .creator-signature{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;position:static!important;inset:auto!important;transform:none!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;text-align:center!important;visibility:visible!important;opacity:1!important}
+#homeScreen .creator-signature .creator-caption{all:unset!important;display:block!important;color:#eaa6a8!important;font:600 11px/1.2 'Quicksand',sans-serif!important;letter-spacing:.35px!important;text-transform:lowercase!important}
+#homeScreen .creator-signature .creator-name{all:unset!important;display:block!important;color:#f7e9ee!important;font:700 16px/1.25 'Quicksand',sans-serif!important;letter-spacing:1px!important;text-transform:uppercase!important;text-shadow:none!important;white-space:nowrap!important}
+@media(max-width:560px){#homeScreen .start-stack{width:auto!important;max-width:none!important;margin:0!important}}
+
+/* Slightly larger, clearer game copy and task instructions. */
+#gameScreen .task-instructions{font-size:18px!important;line-height:1.55!important}
+#gameScreen .task-heading h2{font-size:clamp(30px,4vw,38px)!important}
+#gameScreen .rule,#gameScreen .hero-copy{font-size:16px!important;line-height:1.55!important}
+#gameScreen .progress-note,#gameScreen .waiting-turn small{font-size:14px!important;line-height:1.45!important}
+#gameScreen .task-choice,#gameScreen .sort-item,#gameScreen .wire-button{font-size:16px!important}
+#gameScreen .answer-input{font-size:17px!important}
+#gameScreen .task-action{font-size:15px!important}
+#gameScreen .task-footer{font-size:13px!important}
+#gameScreen .life-player{font-size:13px!important}
+#gameScreen .waiting-turn b{font-size:17px!important}
+#taskFeedback{font-size:14px!important;line-height:1.4!important}
+
+/* Player-specific wrong answers: only the current holder loses a life. */
+#gameScreen .feedback-wrong{color:#ff6474!important}
+#gameScreen .feedback-success{color:#8be0ae!important}
