@@ -80,7 +80,7 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
     if(state.game.completedSerials.includes(serial))return;state.game.completedSerials.push(serial);
     state.game.tasksCleared++;state.game.history.push(state.game.holderId);
     const next=nextEligibleIndex(state.game.holderIndex);if(next<0){finishRound(state.game.holderId,"No eligible players remain.");return;}
-    state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="";state.game.feedbackType="";assignTask();playTone(760,.12);
+    const completedBy=state.game.holderId;state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="✓ "+playerName(completedBy).toUpperCase()+" COMPLETED THE TASK";state.game.feedbackType="success";assignTask();playTone(760,.12);
   }
   function failTask(playerId,taskSerial){
     if(!state.host||!state.game||state.game.status!=="playing"||playerId!==state.game.holderId||Number(taskSerial)!==Number(state.game.taskSerial))return;
