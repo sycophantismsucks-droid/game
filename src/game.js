@@ -10,23 +10,47 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function playerName(id){const p=state.players.find(x=>x.id===id);return p?(p.id===state.localId?"YOU":"PLAYER "+(state.players.indexOf(p)+1)):"PLAYER";}
 function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game.holderId===state.localId;}
 function playTone(freq=440,duration=.09){if(!state.sound||state.minimized)return;try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
-function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)window.parent.postMessage({cmd:"MESSAGE",protocol:"TCP",to:list.join("|"),data:{app:"PASS_PANIC",...payload}},PARENT_ORIGIN);}
+const free4Talk=window.Free4Talk();
+function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)free4Talk.sendTcpMessage(list,{app:"PASS_PANIC",...payload});}
 function sendToOwner(payload){const p=state.players.find(x=>x.role==="OWNER");if(p)sendTo(p.id,payload);}
 function broadcastState(){if(state.host&&state.ready)sendTo(state.players.map(p=>p.id),{type:"STATE",players:state.players,game:state.game,round:state.round});}
 function sync(){broadcastState();render();}
 function showHome(){show("homeScreen");}
-function profileFrame(id,type){const f=document.createElement("iframe");f.src="https://www.free4talk.com/external-app-client.html?type="+type+"&id="+encodeURIComponent(id);f.setAttribute("sandbox","allow-scripts allow-same-origin");f.style.cssText=type==="name"?"border:0;background:transparent;width:100%;height:22px;":"border:0;background:transparent;width:38px;height:38px;";return f;}
+function profileFrame(id,type){return free4Talk.createClientIframe(type,id,type==="name"?{fontSize:"12px",fontWeight:"600",color:"#f2f3f7"}:{width:"38px",height:"38px"});}
 function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+"/8 APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<2;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("lobbyStatus").textContent=state.players.length<2?"Waiting for 2+ people to open Pass Panic…":state.host?"Everyone's in. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
-function onParentMessage(e){if(e.source!==window.parent||e.origin!==PARENT_ORIGIN)return;const m=e.data;if(!m||typeof m!=="object")return;
-if(m.cmd==="ME"){state.localId=m.data?.id||"";state.role=m.data?.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;}
-else if(m.cmd==="PARTICIPANT_LIST"){state.players=Array.isArray(m.data)?m.data.filter(p=>p&&p.id).map(p=>({id:String(p.id),role:p.role||"GUEST"})):[];state.players.sort((a,b)=>a.id===state.localId?-1:b.id===state.localId?1:0);state.listReceived=true;if(state.host&&state.game?.status==="playing"){const i=state.players.findIndex(p=>p.id===state.game.holderId);if(i>=0){state.game.holderIndex=i;broadcastState();}else if(state.players.length){state.game.holderIndex=Math.min(state.game.holderIndex,state.players.length-1);state.game.holderId=state.players[state.game.holderIndex].id;assignTask();}}else if(state.host)broadcastState();renderHome();if(state.game)render();}
-else if(m.cmd==="DISPLAY_MODE")state.minimized=m.data==="MINIMIZED";
-else if(m.cmd==="MESSAGE"){const d=m.data;if(d?.app!=="PASS_PANIC")return;if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&m.from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))advanceTurn();else if(!state.host&&d.type==="STATE"){state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}else if(state.game?.status==="finished"){show("resultScreen");renderResult();}else{showHome();renderHome();}}}
-else if(m.cmd==="READY"){state.ready=true;setConnection(true,state.host?"OWNER • CONNECTED":"CONNECTED TO ROOM");renderHome();if(state.host)broadcastState();}}
-window.addEventListener("message",onParentMessage);
-window.parent.postMessage({cmd:"READY"},"https://www.free4talk.com");
+window.addEventListener("free4talk:me",event=>{
+  const me=event.detail?.data||{};
+  state.localId=String(me.id||"");state.role=me.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;
+});
+window.addEventListener("free4talk:participant-list",event=>{
+  const list=event.detail?.data;
+  state.players=Array.isArray(list)?list.filter(p=>p&&p.id).map(p=>({id:String(p.id),role:p.role||"GUEST"})):[];
+  state.players.sort((a,b)=>a.id===state.localId?-1:b.id===state.localId?1:0);state.listReceived=true;
+  if(state.host&&state.game?.status==="playing"){
+    const i=state.players.findIndex(p=>p.id===state.game.holderId);
+    if(i>=0){state.game.holderIndex=i;broadcastState();}
+    else if(state.players.length){state.game.holderIndex=Math.min(state.game.holderIndex,state.players.length-1);state.game.holderId=state.players[state.game.holderIndex].id;assignTask();}
+  }else if(state.host)broadcastState();
+  renderHome();if(state.game)render();
+});
+window.addEventListener("free4talk:display-mode",event=>{state.minimized=event.detail?.data==="MINIMIZED";});
+window.addEventListener("free4talk:message",event=>{
+  const from=event.detail?.from,d=event.detail?.data;
+  if(!d||d.app!=="PASS_PANIC")return;
+  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))advanceTurn();
+  else if(!state.host&&d.type==="STATE"){
+    state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;
+    if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}
+    else if(state.game?.status==="finished"){if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();}
+    else{if(state.tick){clearInterval(state.tick);state.tick=null;}showHome();renderHome();}
+  }
+});
+window.addEventListener("free4talk:ready",()=>{
+  state.ready=true;setConnection(true,state.host?"OWNER • CONNECTED":"CONNECTED TO ROOM");renderHome();if(state.host)broadcastState();
+});
 setConnection(false,"CONNECTING TO FREE4TALK");
-setTimeout(()=>{if(!state.ready){setConnection(false,"OPEN INSIDE FREE4TALK");$("lobbyStatus").textContent="Open this app from the Free4Talk App Store inside a room."; }},5000);
+free4Talk.sendReady();
+setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING");$("lobbyStatus").textContent="Free4Talk did not finish the app handshake. Close and reopen the app."; }},7000);
   function startGame(){
     if(!state.host||state.players.length<2)return;
     state.round++;
