@@ -18,7 +18,7 @@ function broadcastState(){if(state.host&&state.ready)sendTo(state.players.map(p=
 function sync(){broadcastState();render();}
 function showHome(){show("homeScreen");}
 function profileFrame(id,type){return free4Talk.createClientIframe(type,id,type==="name"?{fontSize:"12px",fontWeight:"600",color:"#f2f3f7"}:{width:"38px",height:"38px"});}
-function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+" APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<1;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<2?"Waiting for 2+ people to open Pass Panic…":state.host?"Everyone's in. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
+function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+" APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<1;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<1?"Waiting for players to open Pass Panic…":state.host?"Everyone plays at once. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
 window.addEventListener("free4talk:me",event=>{
   const me=event.detail?.data||{};
   state.localId=String(me.id||"");state.role=me.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;
@@ -153,11 +153,10 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
   }
   function renderResult(){
     if(!state.game)return;
-    const loser=state.game.loserId?playerName(state.game.loserId):"THE SQUAD";
     const winner=state.game.winnerId?playerName(state.game.winnerId):null;
-    $("resultStamp").textContent=winner?"LAST PLAYER STANDING":"TIME'S UP!";
-    $("resultTitle").innerHTML=winner?escapeHtml(winner.toUpperCase())+"<br><span>WINS.</span>":escapeHtml(loser.toUpperCase())+"<br><span>GOT CAUGHT.</span>";
-    $("resultCopy").textContent=state.game.reason||"The orb timer ran out.";
+    $("resultStamp").textContent=winner?"LAST PLAYER STANDING":state.players.length===1?"SOLO CHALLENGE":"MATCH COMPLETE";
+    $("resultTitle").innerHTML=winner?escapeHtml(winner.toUpperCase())+"<br><span>WINS.</span>":"<span>CHALLENGE OVER.</span>";
+    $("resultCopy").textContent=state.game.reason||"The match is complete.";
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
     $("backLobbyBtn").style.display=state.host?"inline-block":"none";
