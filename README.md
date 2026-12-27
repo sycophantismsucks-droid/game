@@ -1,4 +1,4 @@
-# Bomb Squad
+# Pass Panic
 
 A browser-based multiplayer party game for Free4Talk rooms.
 
@@ -9,8 +9,8 @@ A browser-based multiplayer party game for Free4Talk rooms.
 - One player hosts and shares the six-character room code.
 - Everyone else joins with that code.
 - The host starts the round.
-- Players receive tasks in a fixed lobby order. Completing a task automatically passes the bomb to the next player.
-- The round fuse is shared and never resets between turns. Whoever holds the bomb when it reaches zero loses.
+- Players receive tasks in a fixed lobby order. Completing a task automatically passes the glowing orb to the next player.
+- The round timer is shared and never resets between turns. Whoever holds the glowing orb when it reaches zero loses.
 
 ## Task library
 
@@ -28,6 +28,6 @@ The game uses PeerJS for peer-to-peer room connections and does not request micr
 
 - `index.html` — app shell and screens
 - `style.css` — responsive visual design
-- `src/game.js` — room networking, turn order, fuse, and game flow
+- `src/game.js` — room networking, turn order, timer, and game flow
 - `src/tasks.js` — randomized task library and task generation
 - `assets/icon.svg` — app icon
