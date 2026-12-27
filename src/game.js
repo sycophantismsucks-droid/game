@@ -205,7 +205,7 @@
   function renderResult(){
     if(!state.game)return;
     const loser=state.game.loserId?playerName(state.game.loserId):"THE SQUAD";
-    $("resultStamp").textContent="BOOM!";
+    $("resultStamp").textContent="TIME'S UP!";
     $("resultTitle").innerHTML=escapeHtml(loser.toUpperCase())+"<br><span>GOT CAUGHT.</span>";
     $("resultCopy").textContent=state.game.reason||"The orb timer ran out.";
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
