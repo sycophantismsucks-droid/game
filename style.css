@@ -31,3 +31,29 @@
 
 .host-name-label{margin:24px 0 7px}
 .host-name-input{max-width:280px;height:44px;font-size:13px}
+
+
+/* Readability and unmistakable creator branding */
+.brand{gap:12px;font-size:19px}
+.creator-byline{display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:8px 12px;border:1px solid var(--orange);background:#ff6b3d18;color:#ff9a78;font:700 13px var(--mono);letter-spacing:1.2px;white-space:nowrap}
+.creator-byline b{color:#fff;font-size:15px;letter-spacing:1.5px;text-shadow:0 0 16px #ff6b3d99}
+.eyebrow,.topbar-right,.panel-heading,.field-label,.settings-row,.mini-label,.task-type,.task-footer,.timer-meta,.room-pill,.round-pill,.task-counter,.tiny-note,.quiet-button,.footer,.hero-foot,.form-note{font-size:12px}
+.hero-copy,.rule,.task-instructions,.player-name,.turn-strip strong,.form-note{font-size:15px}
+.primary-button,.secondary-button,.task-action{font-size:13px}
+.task-choice{font-size:14px}
+.task-heading h2{font-size:35px}
+.timer-number{font-size:clamp(64px,10vw,94px)}
+.panel{padding:25px}
+.player-card{padding:13px 14px}
+.avatar{width:38px;height:38px;font-size:15px}
+@media(max-width:560px){
+ .topbar{height:auto;min-height:72px;gap:8px;flex-wrap:wrap;padding:10px 0}
+ .brand{font-size:17px;gap:8px}
+ .creator-byline{font-size:10px;padding:6px 8px;margin-left:2px}
+ .creator-byline b{font-size:12px}
+ .topbar-right{font-size:10px}
+ .eyebrow,.topbar-right,.panel-heading,.field-label,.settings-row,.mini-label,.task-type,.task-footer,.timer-meta,.room-pill,.round-pill,.task-counter,.tiny-note,.quiet-button,.footer,.hero-foot,.form-note{font-size:10px}
+ .hero-copy,.rule,.task-instructions,.player-name,.turn-strip strong{font-size:14px}
+ .task-choice{font-size:13px}
+ .task-heading h2{font-size:28px}
+}
