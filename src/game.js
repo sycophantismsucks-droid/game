@@ -38,7 +38,7 @@ window.addEventListener("free4talk:message",event=>{
   const from=event.detail?.from,d=event.detail?.data;
   if(!d||d.app!=="PASS_PANIC")return;
   if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))completeTask();
-  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))loseLife(from);
+  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))failTask(from,Number(d.taskSerial));
   else if(!state.host&&d.type==="STATE"){
     state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;
     if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}
@@ -79,23 +79,32 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
     const serial=Number(state.game.taskSerial);state.game.completedSerials=state.game.completedSerials||[];
     if(state.game.completedSerials.includes(serial))return;state.game.completedSerials.push(serial);
     state.game.tasksCleared++;state.game.history.push(state.game.holderId);
-    const next=nextEligibleIndex(state.game.holderIndex);if(next<0){finishRound(state.game.holderId,"No players remain.");return;}
+    const next=nextEligibleIndex(state.game.holderIndex);if(next<0){finishRound(state.game.holderId,"No eligible players remain.");return;}
     state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="";state.game.feedbackType="";assignTask();playTone(760,.12);
   }
-  function loseLife(playerId){
-    if(!state.host||!state.game||state.game.status!=="playing")return;
-    const serial=Number(state.game.taskSerial);
-    state.game.lives=state.game.lives||{};const before=state.game.lives[playerId]??state.game.livesPerPlayer??3;state.game.lives[playerId]=Math.max(0,before-1);
-    state.game.feedback=state.game.lives[playerId]>0?`INCORRECT — ${state.game.lives[playerId]} ${state.game.lives[playerId]===1?"LIFE":"LIVES"} LEFT`:"NO LIVES LEFT — ELIMINATED";state.game.feedbackType="wrong";broadcastState();render();playTone(190);
-    if(state.game.lives[playerId]===0){const remaining=state.players.filter(p=>(state.game.lives[p.id]??state.game.livesPerPlayer)>0);if(remaining.length<=1){state.game.status="finished";state.game.winnerId=remaining[0]?.id||null;state.game.reason="Everyone else ran out of lives.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
-      const next=nextEligibleIndex(state.game.holderIndex);if(next>=0){state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="PLAYER ELIMINATED — NEXT UP";state.game.feedbackType="info";assignTask();}}
+  function failTask(playerId,taskSerial){
+    if(!state.host||!state.game||state.game.status!=="playing"||playerId!==state.game.holderId||Number(taskSerial)!==Number(state.game.taskSerial))return;
+    state.game.failedSerials=state.game.failedSerials||[];
+    if(state.game.failedSerials.includes(Number(taskSerial))||state.game.completedSerials?.includes(Number(taskSerial)))return;
+    state.game.failedSerials.push(Number(taskSerial));
+    state.game.lives=state.game.lives||{};
+    const before=state.game.lives[playerId]??state.game.livesPerPlayer??3;
+    state.game.lives[playerId]=Math.max(0,before-1);
+    const remaining=state.players.filter(p=>(state.game.lives[p.id]??state.game.livesPerPlayer)>0);
+    state.game.feedback=state.game.lives[playerId]>0?`INCORRECT — ${state.game.lives[playerId]} ${state.game.lives[playerId]===1?"LIFE":"LIVES"} LEFT · NEXT PLAYER`:"NO LIVES LEFT — ELIMINATED";
+    state.game.feedbackType="wrong";playTone(190);
+    if(remaining.length<=1){state.game.status="finished";state.game.winnerId=remaining[0]?.id||null;state.game.reason="Last player standing.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
+    const next=nextEligibleIndex(state.game.holderIndex);
+    if(next<0){finishRound(playerId,"No eligible players remain.");return;}
+    state.game.holderIndex=next;state.game.holderId=state.players[next].id;
+    assignTask();
   }
   function completeTask(){
     if(!state.host||!state.game||state.game.status!=="playing")return;
     const serial=Number(state.game.taskSerial);state.game.completedSerials=state.game.completedSerials||[];
-    if(state.game.completedSerials.includes(serial)||state.game.pendingCompleteSerial===serial)return;
-    state.game.pendingCompleteSerial=serial;state.game.feedback="✓ CORRECT — PASSING NOW";state.game.feedbackType="success";broadcastState();render();playTone(880);
-    setTimeout(()=>{if(state.game?.status==="playing"&&Number(state.game.taskSerial)===serial)advanceTurn();},300);
+    if(state.game.completedSerials.includes(serial))return;
+    state.game.feedback="✓ CORRECT — PASSING NOW";state.game.feedbackType="success";playTone(880);
+    advanceTurn();
   }
   function finishRound(holderId,reason){
     if(!state.host||!state.game)return;
@@ -164,7 +173,7 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
     const done=()=>{if(state.host)completeTask();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
     const success=()=>{feedback("✓ CORRECT — PASSING NOW");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
-    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)loseLife(state.localId);else sendToOwner({type:"WRONG",taskSerial:state.game.taskSerial});};
+    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)failTask(state.localId,state.game.taskSerial);else sendToOwner({type:"WRONG",taskSerial:state.game.taskSerial});};
     if(task.kind==="swipe"){
       area.innerHTML='<div class="swipe-task"><div class="swipe-track"><div class="swipe-fill" id="swipeFill"></div><input class="swipe-range" id="swipeRange" type="range" min="0" max="100" value="0" aria-label="Swipe card across reader"></div><div class="progress-note">DRAG THE CARD ALL THE WAY ACROSS</div></div>';
       const slider=$("swipeRange");slider.addEventListener("input",()=>{$("swipeFill").style.width=slider.value+"%";if(Number(slider.value)>=100)success();});
