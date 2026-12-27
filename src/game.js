@@ -148,7 +148,12 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
     $("taskFeedback").textContent=state.game.feedback|| (mine?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase());
     $("taskFeedback").className=state.game.feedbackType==="wrong"?"feedback-wrong":state.game.feedbackType==="success"?"feedback-success":"";
     const area=$("taskContent");area.innerHTML="";
-    if(!mine){area.innerHTML='<div class="waiting-turn"><span>✹</span><b>'+escapeHtml(playerName(state.game.holderId))+" IS PLAYING</b><small>Everyone can see the task. Only the holder can answer.</small></div>";return;}
+    if(!mine){
+      if(task.kind==="choice")area.innerHTML='<div class="choice-grid spectator-options">'+task.options.map(o=>'<button class="task-choice" type="button" disabled>'+escapeHtml(o)+'</button>').join("")+'</div><div class="progress-note">ONLY '+escapeHtml(playerName(state.game.holderId).toUpperCase())+' CAN ANSWER</div>';
+      else if(task.kind==="input")area.innerHTML='<div class="answer-row"><input class="answer-input" disabled placeholder="ANSWERING: '+escapeHtml(playerName(state.game.holderId).toUpperCase())+'"></div>';
+      else area.innerHTML='<div class="waiting-turn"><span>✹</span><b>'+escapeHtml(playerName(state.game.holderId))+" IS PLAYING</b><small>Everyone can see the task. Only the holder can answer.</small></div>";
+      return;
+    }
     const done=()=>{if(state.host)advanceTurn();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
     const success=()=>{feedback("✓ CORRECT — PASSING NOW");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
