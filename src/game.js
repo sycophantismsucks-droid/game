@@ -1,102 +1,39 @@
 (() => {
-  "use strict";
-  const $ = id => document.getElementById(id);
-  const screens = ["homeScreen","joinScreen","lobbyScreen","gameScreen","resultScreen"];
-  const state = {peer:null,host:false,roomCode:"",localId:"",name:"",players:[],connections:new Map(),game:null,deck:[],round:0,tick:null,taskKey:"",sound:true,localTaskCleanup:null};
-  const colors = ["#ff5b57","#4c9dff","#53cf8d","#ffd15b"];
-  const names = ["MINT","CORAL","SKY","GOLD"];
-  function show(id){screens.forEach(s=>$(s).classList.toggle("active",s===id));}
-  function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);}
-  function setConnection(ok,label){$("connectionDot").classList.toggle("online",ok);$("connectionLabel").textContent=label|| (ok?"CONNECTED":"NOT CONNECTED");}
-  function code(){return Math.random().toString(36).slice(2,8).toUpperCase();}
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-  function playerName(id){return state.players.find(p=>p.id===id)?.name||"PLAYER";}
-  function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game.holderId===state.localId;}
-  function playTone(freq=440,duration=.09){if(!state.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;const c=new C();const o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
-  function broadcast(packet){for(const [id,conn] of state.connections){if(conn.open){try{conn.send(packet);}catch{}}}}
-  function snapshot(){return {type:"snapshot",players:state.players,hostId:state.localId,roomCode:state.roomCode,game:state.game};}
-  function sync(){if(state.host)broadcast(snapshot());render();}
-  function showLobby(){show("lobbyScreen");renderLobby();}
-  function makePeer(id){return new Promise((resolve,reject)=>{const p=new Peer(id, {debug:0});let settled=false;p.on("open",()=>{settled=true;resolve(p);});p.on("error",e=>{if(!settled){settled=true;reject(e);}else toast(e.type==="peer-unavailable"?"Room not found. Check the code.":e.message||"Connection issue.");});});}
-  async function createRoom(){
-    const n=($("hostNameInput").value.trim()||"Host").slice(0,16);
-    state.name=n;state.roomCode=code();state.host=true;
-    try{
-      state.peer=await makePeer("passpanic-"+state.roomCode.toLowerCase());
-      state.localId=state.peer.id;
-      state.players=[{id:state.localId,name:n,host:true}];
-      state.peer.on("connection",conn=>{conn.on("data",data=>handleHostData(conn,data));conn.on("close",()=>removePlayer(conn.peer));});
-      setConnection(true,"ROOM HOSTED");
-      $("roomCodeDisplay").textContent=state.roomCode;
-      showLobby();sync();
-    }catch(e){state.host=false;state.roomCode="";toast(e.type==="unavailable-id"?"Couldn't reserve room code. Try again.":"Couldn't create room. Please retry.");setConnection(false);}
-  }
-  function handleHostData(conn,data){
-    if(!data||typeof data!=="object")return;
-    if(data.type==="join"){
-      if(state.players.some(p=>p.id===conn.peer))return;
-      if(state.players.length>=8){conn.send({type:"reject",reason:"This room is full."});conn.close();return;}
-      const name=String(data.name||"Player").replace(/[<>]/g,"").slice(0,16)||"Player";
-      state.connections.set(conn.peer,conn);
-      state.players.push({id:conn.peer,name,host:false});
-      conn.send(snapshot());sync();playTone(520);
-    }else if(data.type==="complete"&&state.game&&state.game.status==="playing"){
-      if(data.playerId===state.game.holderId&&conn.peer===state.game.holderId)advanceTurn();
-    }else if(data.type==="leave"){removePlayer(conn.peer);}
-  }
-  function removePlayer(id){
-    state.connections.delete(id);
-    const index=state.players.findIndex(p=>p.id===id);
-    if(index<0)return;
-    state.players.splice(index,1);
-    if(state.game&&state.game.status==="playing"){
-      if(!state.players.length){finishRound(null,"No players remain.");return;}
-      if(index<state.game.holderIndex)state.game.holderIndex--;
-      if(state.game.holderIndex>=state.players.length)state.game.holderIndex=0;
-      state.game.holderId=state.players[state.game.holderIndex].id;
-      assignTask();
-    }
-    sync();
-  }
-  async function joinRoom(){
-    const room=$("roomCodeInput").value.trim().toUpperCase();
-    const name=($("joinNameInput").value.trim()||"Player").slice(0,16);
-    $("joinError").textContent="";
-    if(!/^[A-Z0-9]{6}$/.test(room)){$("joinError").textContent="Enter a valid 6-character room code.";return;}
-    state.roomCode=room;state.name=name;state.host=false;
-    try{
-      state.peer=await makePeer();
-      state.localId=state.peer.id;
-      const conn=state.peer.connect("passpanic-"+room.toLowerCase(),{reliable:true});
-      state.connections.set("host",conn);
-      conn.on("open",()=>{conn.send({type:"join",name});setConnection(true,"CONNECTED");});
-      conn.on("data",data=>{if(data.type==="reject"){$("joinError").textContent=data.reason;return;}if(data.type==="closed"){toast("The host closed the room.");leaveRoom();return;}if(data.type==="snapshot")applySnapshot(data);});
-      conn.on("close",()=>{setConnection(false,"HOST DISCONNECTED");toast("The host connection was lost.");});
-      conn.on("error",()=>{$("joinError").textContent="Couldn't connect. Check the code and try again.";});
-    }catch(e){$("joinError").textContent="Couldn't connect. Check the code and try again.";}
-  }
-  function applySnapshot(data){
-    state.players=data.players||[];state.roomCode=data.roomCode||state.roomCode;state.game=data.game||null;
-    setConnection(true,state.host?"ROOM HOSTED":"CONNECTED");
-    if(state.game&&state.game.status==="playing"){show("gameScreen");if(!state.tick)startTicker();render();}
-    else {if(state.tick){clearInterval(state.tick);state.tick=null;}if(state.game&&state.game.status==="finished"){show("resultScreen");renderResult();}else{showLobby();renderLobby();}}
-  }
-  function renderLobby(){
-    $("roomCodeDisplay").textContent=state.roomCode||"------";
-    $("playerCount").textContent=state.players.length+"/8";
-    $("lobbyPlayers").innerHTML=state.players.map((p,i)=>'<div class="player-card '+(p.host?"host":"")+'"><div class="avatar">'+escapeHtml(p.name.slice(0,1).toUpperCase())+'</div><span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.host?'<span class="host-tag">HOST</span>':'')+'</div>').join("");
-    $("startGameBtn").disabled=!state.host||state.players.length<2;
-    $("startGameBtn").style.opacity=state.host&&state.players.length>=2?"1":".45";
-    $("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR HOST";
-    $("lobbyStatus").textContent=state.players.length<2?"Waiting for at least 2 players…":state.host?"Your squad is ready. Start when everyone is in.":"Waiting for the host to start…";
-  }
+"use strict";
+const PARENT_ORIGIN="https://www.free4talk.com", $=id=>document.getElementById(id);
+const screens=["homeScreen","gameScreen","resultScreen"];
+const state={host:false,role:"GUEST",localId:"",players:[],game:null,deck:[],round:0,tick:null,taskKey:"",sound:true,localTaskCleanup:null,ready:false,meReceived:false,listReceived:false,minimized:false};
+function show(id){screens.forEach(s=>$(s).classList.toggle("active",s===id));}
+function toast(msg){const e=$("toast");e.textContent=msg;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200);}
+function setConnection(ok,label){$("connectionDot").classList.toggle("online",ok);$("connectionLabel").textContent=label||(ok?"CONNECTED":"NOT CONNECTED");}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function playerName(id){const p=state.players.find(x=>x.id===id);return p?(p.id===state.localId?"YOU":"PLAYER "+(state.players.indexOf(p)+1)):"PLAYER";}
+function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game.holderId===state.localId;}
+function playTone(freq=440,duration=.09){if(!state.sound||state.minimized)return;try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
+function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)window.parent.postMessage({cmd:"MESSAGE",protocol:"TCP",to:list.join("|"),data:{app:"PASS_PANIC",...payload}},PARENT_ORIGIN);}
+function sendToOwner(payload){const p=state.players.find(x=>x.role==="OWNER");if(p)sendTo(p.id,payload);}
+function broadcastState(){if(state.host)sendTo(state.players.map(p=>p.id),{type:"STATE",players:state.players,game:state.game,round:state.round});}
+function sync(){broadcastState();render();}
+function showHome(){show("homeScreen");}
+function profileFrame(id,type){const f=document.createElement("iframe");f.src="https://www.free4talk.com/external-app-client.html?type="+type+"&id="+encodeURIComponent(id);f.setAttribute("sandbox","allow-scripts allow-same-origin");f.style.cssText=type==="name"?"border:0;background:transparent;width:100%;height:22px;":"border:0;background:transparent;width:38px;height:38px;";return f;}
+function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+"/8 APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<2;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("lobbyStatus").textContent=state.players.length<2?"Waiting for 2+ people to open Pass Panic…":state.host?"Everyone's in. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
+function onParentMessage(e){if(e.source!==window.parent||e.origin!==PARENT_ORIGIN)return;const m=e.data;if(!m||typeof m!=="object")return;
+if(m.cmd==="ME"){state.localId=m.data?.id||"";state.role=m.data?.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;}
+else if(m.cmd==="PARTICIPANT_LIST"){state.players=Array.isArray(m.data)?m.data.filter(p=>p&&p.id).map(p=>({id:String(p.id),role:p.role||"GUEST"})):[];state.players.sort((a,b)=>a.id===state.localId?-1:b.id===state.localId?1:0);state.listReceived=true;if(state.host&&state.game?.status==="playing"){const i=state.players.findIndex(p=>p.id===state.game.holderId);if(i>=0){state.game.holderIndex=i;broadcastState();}else if(state.players.length){state.game.holderIndex=Math.min(state.game.holderIndex,state.players.length-1);state.game.holderId=state.players[state.game.holderIndex].id;assignTask();}}else if(state.host)broadcastState();renderHome();if(state.game)render();}
+else if(m.cmd==="DISPLAY_MODE")state.minimized=m.data==="MINIMIZED";
+else if(m.cmd==="MESSAGE"){const d=m.data;if(d?.app!=="PASS_PANIC")return;if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&m.from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))advanceTurn();else if(!state.host&&d.type==="STATE"){state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}else if(state.game?.status==="finished"){show("resultScreen");renderResult();}else{showHome();renderHome();}}}
+else if(m.cmd==="READY"){state.ready=true;setConnection(true,state.host?"OWNER • CONNECTED":"CONNECTED TO ROOM");renderHome();if(state.host)broadcastState();}}
+window.addEventListener("message",onParentMessage);
+window.parent.postMessage({cmd:"READY"},"https://www.free4talk.com");
+setConnection(false,"CONNECTING TO FREE4TALK");
+setTimeout(()=>{if(!state.ready){setConnection(false,"OPEN INSIDE FREE4TALK");$("lobbyStatus").textContent="Open this app from the Free4Talk App Store inside a room."; }},5000);
   function startGame(){
     if(!state.host||state.players.length<2)return;
     state.round++;
     const duration=Number($("roundTime").value)||90;
     state.deck=window.PassTasks.shuffled();
     state.game={status:"playing",round:state.round,duration,endsAt:Date.now()+duration*1000,holderIndex:0,holderId:state.players[0].id,task:null,tasksCleared:0,taskSerial:0,history:[]};
-    assignTask();sync();show("gameScreen");startTicker();playTone(660);
+    assignTask();show("gameScreen");startTicker();playTone(660);
   }
   function assignTask(){
     if(!state.host||!state.game)return;
@@ -104,7 +41,7 @@
     const base=state.deck.pop();
     const task=window.PassTasks.create(base);
     state.game.task=task;state.game.taskSerial++;
-    sync();
+    broadcastState();render();
   }
   function advanceTurn(){
     if(!state.host||!state.game||state.game.status!=="playing")return;
@@ -118,7 +55,7 @@
     if(!state.host||!state.game)return;
     state.game.status="finished";state.game.loserId=holderId;state.game.reason=reason||"The orb timer ran out.";
     if(state.tick){clearInterval(state.tick);state.tick=null;}
-    broadcast(snapshot());show("resultScreen");renderResult();playTone(130,.45);
+    broadcastState();show("resultScreen");renderResult();playTone(130,.45);
   }
   function startTicker(){
     if(state.tick)clearInterval(state.tick);
@@ -141,11 +78,11 @@
     if(!state.game)return;
     if(state.game.status==="playing"){
       show("gameScreen");
-      $("gameRoomCode").textContent=state.roomCode;$("roundNumber").textContent=String(state.game.round).padStart(2,"0");
+      $("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");
       $("tasksCleared").textContent=state.game.tasksCleared;
       const holder=playerName(state.game.holderId),next=state.players[(state.game.holderIndex+1)%state.players.length];
       $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?.name?.toUpperCase()||"—";
-      $("leaveGameBtn").textContent=state.host?"CLOSE ROOM":"LEAVE MATCH";
+      $("leaveGameBtn").textContent="BACK TO ROOM";
       $("turnOrder").innerHTML=state.players.map((p,i)=>'<span class="turn-dot '+(i===state.game.holderIndex?"current":i<state.game.holderIndex?"done":"")+'" title="'+escapeHtml(p.name)+'"></span>').join("");
       const left=Math.max(0,Math.ceil((state.game.endsAt-Date.now())/1000));updateTimer(left);
       const key=state.game.task?.id+":"+state.game.taskSerial+":"+state.game.holderId;
@@ -165,7 +102,7 @@
     $("taskFeedback").textContent=mine?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase();
     const area=$("taskContent");area.innerHTML="";
     if(!mine){area.innerHTML='<div class="waiting-turn"><span>✹</span><b>HOLD TIGHT.</b><small>It will be your turn soon.</small></div>';return;}
-    const done=()=>{if(state.host)advanceTurn();else {const conn=state.connections.get("host");if(conn?.open)conn.send({type:"complete",playerId:state.localId});}};
+    const done=()=>{if(state.host)advanceTurn();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
     const success=()=>{feedback("TASK COMPLETE — PASSING…");playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);setTimeout(done,350);};
     const fail=()=>{feedback("NOT QUITE. TRY AGAIN.");playTone(190);};
@@ -211,16 +148,8 @@
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
   }
-  function backToLobby(){if(state.host){state.game=null;state.deck=[];state.taskKey="";sync();showLobby();}else toast("Only the host can reset the room.");}
-  function leaveRoom(){
-    if(state.host){
-      broadcast({type:"closed"});
-    }else{
-      const c=state.connections.get("host");if(c?.open)c.send({type:"leave"});
-    }
-    if(state.tick){clearInterval(state.tick);state.tick=null;}
-    state.peer?.destroy();state.peer=null;state.connections.clear();state.players=[];state.game=null;state.localId="";state.roomCode="";state.host=false;state.taskKey="";setConnection(false);show("homeScreen");
-  }
+  function backToLobby(){if(state.host){state.game=null;state.deck=[];state.taskKey="";broadcastState();showHome();renderHome();}}
+  function leaveRoom(){if(state.tick){clearInterval(state.tick);state.tick=null;}showHome();toast("Reopen Pass Panic to rejoin.");}
   $("createRoomBtn").onclick=createRoom;
   $("showJoinBtn").onclick=()=>show("joinScreen");
   $("joinRoomBtn").onclick=joinRoom;
@@ -228,11 +157,16 @@
   $("copyCodeBtn").onclick=()=>navigator.clipboard?.writeText(state.roomCode).then(()=>toast("ROOM CODE COPIED")).catch(()=>toast("CODE: "+state.roomCode));
   $("playAgainBtn").onclick=()=>{if(state.host)startGame();};
   $("backLobbyBtn").onclick=backToLobby;
-  $("leaveGameBtn").onclick=leaveRoom;
+  $("leaveGameBtn").onclick=()=>{showHome();};
   $("soundToggle").onclick=()=>{state.sound=!state.sound;$("soundToggle").style.color=state.sound?"var(--orange)":"var(--muted)";toast(state.sound?"SOUND ON":"SOUND OFF");};
   document.querySelectorAll("[data-screen]").forEach(b=>b.onclick=()=>show(b.dataset.screen));
   $("roomCodeInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
   $("roomCodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom();});
   window.addEventListener("beforeunload",()=>{if(state.tick)clearInterval(state.tick);});
   setConnection(false);
+
+  $("startGameBtn").onclick=startGame;$("playAgainBtn").onclick=()=>{if(state.host)startGame();};$("backLobbyBtn").onclick=backToLobby;
+  $("leaveGameBtn").onclick=()=>showHome();
+  $("soundToggle").onclick=()=>{state.sound=!state.sound;$("soundToggle").style.color=state.sound?"var(--orange)":"var(--muted)";toast(state.sound?"SOUND ON":"SOUND OFF");};
+  window.addEventListener("beforeunload",()=>{if(state.tick)clearInterval(state.tick);});
 })();
