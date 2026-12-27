@@ -177,10 +177,10 @@
       area.innerHTML='<div class="choice-grid">'+task.options.map((o,i)=>'<button class="task-choice" data-choice="'+i+'">'+escapeHtml(o)+'</button>').join("")+'</div>';
       area.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{if(String(task.options[Number(btn.dataset.choice)])===String(task.answer))success();else{btn.classList.add("wrong");fail();}});
     }else if(task.kind==="memory"){
-      const seq=task.sequence;area.innerHTML='<div class="memory-display" id="memoryDisplay">'+seq.map((n,i)=>'<span class="memory-tile" data-index="'+i+'">'+n+'</span>').join("")+'</div><div class="progress-note" id="memoryNote">MEMORIZE THE SEQUENCE…</div><div class="choice-grid" id="memoryKeys"></div>';
+      const seq=task.sequence;area.innerHTML='<div class="memory-display" id="memoryDisplay">'+seq.map((n,i)=>'<span class="memory-tile" data-index="'+i+'" data-value="'+n+'">•</span>').join("")+'</div><div class="progress-note" id="memoryNote">MEMORIZE THE SEQUENCE…</div><div class="choice-grid" id="memoryKeys"></div>';
       const tiles=[...area.querySelectorAll(".memory-tile")];let pos=0;
-      tiles.forEach((tile,i)=>setTimeout(()=>tile.classList.add("flash"),500+i*480));
-      tiles.forEach((tile,i)=>setTimeout(()=>tile.classList.remove("flash"),850+i*480));
+      tiles.forEach((tile,i)=>setTimeout(()=>{tile.textContent=tile.dataset.value;tile.classList.add("flash");},500+i*480));
+      tiles.forEach((tile,i)=>setTimeout(()=>{tile.classList.remove("flash");tile.textContent="•";},850+i*480));
       const wait=seq.length*480+900;
       setTimeout(()=>{if(!area.isConnected)return;$("memoryNote").textContent="REPEAT THE SEQUENCE";$("memoryKeys").innerHTML=["1","2","3","4"].map(n=>'<button class="task-choice" data-key="'+n+'">'+n+'</button>').join("");area.querySelectorAll("[data-key]").forEach(btn=>btn.onclick=()=>{const n=btn.dataset.key;if(Number(n)===seq[pos]){pos++;btn.classList.add("correct");$("memoryNote").textContent=pos+"/"+seq.length+" CORRECT";if(pos===seq.length)success();}else{fail();pos=0;$("memoryNote").textContent="RESET — START AGAIN";area.querySelectorAll("[data-key]").forEach(x=>x.classList.remove("correct"));}});},wait);
     }else if(task.kind==="wires"){
