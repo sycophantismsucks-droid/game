@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10131d">
-  <meta name="description" content="A chaotic multiplayer party game. Solve a task, pass the bomb, and don't be holding it when time runs out.">
+  <meta name="description" content="A chaotic multiplayer party game. Solve a task, pass the glowing orb, and don't be holding it when time runs out.">
   <title>Pass Panic — Free4Talk Party Game</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -57,7 +57,7 @@
         <div class="lobby-head"><div><div class="eyebrow">ROOM LOBBY</div><h2>GET YOUR<br><span>CREW READY.</span></h2></div><div class="room-code-card"><span>ROOM CODE</span><strong id="roomCodeDisplay">------</strong><button id="copyCodeBtn">COPY ↗</button></div></div>
         <div class="lobby-layout">
           <div class="panel players-panel"><div class="panel-heading"><span>PLAYERS</span><span id="playerCount">0/8</span></div><div id="lobbyPlayers" class="player-list"></div></div>
-          <div class="panel rules-panel"><div class="panel-heading">MISSION BRIEF</div><div class="rule"><b>01</b><span>Tasks arrive one player at a time, in a fixed order.</span></div><div class="rule"><b>02</b><span>Finish your task to automatically pass the bomb.</span></div><div class="rule"><b>03</b><span>The orb timer never resets between players.</span></div><div class="rule"><b>04</b><span>Whoever holds it at zero loses the round.</span></div><div class="settings-row"><label for="roundTime">ROUND TIMER</label><select id="roundTime"><option value="60">60 seconds</option><option value="90" selected>90 seconds</option><option value="120">120 seconds</option><option value="150">150 seconds</option></select></div></div>
+          <div class="panel rules-panel"><div class="panel-heading">MISSION BRIEF</div><div class="rule"><b>01</b><span>Tasks arrive one player at a time, in a fixed order.</span></div><div class="rule"><b>02</b><span>Finish your task to automatically pass the orb.</span></div><div class="rule"><b>03</b><span>The orb timer never resets between players.</span></div><div class="rule"><b>04</b><span>Whoever holds it at zero loses the round.</span></div><div class="settings-row"><label for="roundTime">ROUND TIMER</label><select id="roundTime"><option value="60">60 seconds</option><option value="90" selected>90 seconds</option><option value="120">120 seconds</option><option value="150">150 seconds</option></select></div></div>
         </div>
         <div class="lobby-bottom"><p id="lobbyStatus">Waiting for players…</p><button class="primary-button" id="startGameBtn">START GAME <span>↗</span></button></div>
       </section>
@@ -66,12 +66,12 @@
         <div class="game-topline"><div class="room-pill">ROOM <b id="gameRoomCode">------</b></div><div class="round-pill">ROUND <b id="roundNumber">01</b></div><div class="task-counter">TASKS CLEARED <b id="tasksCleared">0</b></div></div>
         <div class="timer-wrap"><div class="timer-meta"><span>THE ORB EXPIRES IN</span><span id="timerState">KEEP IT MOVING</span></div><div class="timer-number" id="timerNumber">01:30</div><div class="timer-track"><div id="timerBar"></div></div></div>
         <div class="turn-strip"><div><span class="mini-label">CURRENT HOLDER</span><strong id="holderName">PLAYER</strong></div><div class="turn-arrow">→</div><div><span class="mini-label">NEXT IN LINE</span><strong id="nextName">PLAYER</strong></div><div class="turn-order" id="turnOrder"></div></div>
-        <div class="task-panel" id="taskPanel"><div class="task-heading"><div><div class="eyebrow">YOUR TURN. NO PRESSURE.</div><h2 id="taskTitle">FIX THE WIRES</h2></div><div class="task-type" id="taskCategory">CREW TASK</div></div><p class="task-instructions" id="taskPrompt">Connect each wire to its matching colour.</p><div id="taskContent" class="task-content"></div><div class="task-footer"><span id="taskFeedback">COMPLETE THE TASK TO PASS THE BOMB</span><span id="taskDifficulty">LEVEL 1</span></div></div>
+        <div class="task-panel" id="taskPanel"><div class="task-heading"><div><div class="eyebrow">YOUR TURN. NO PRESSURE.</div><h2 id="taskTitle">FIX THE WIRES</h2></div><div class="task-type" id="taskCategory">CREW TASK</div></div><p class="task-instructions" id="taskPrompt">Connect each wire to its matching colour.</p><div id="taskContent" class="task-content"></div><div class="task-footer"><span id="taskFeedback">COMPLETE THE TASK TO PASS THE ORB</span><span id="taskDifficulty">LEVEL 1</span></div></div>
         <div class="game-bottom"><div class="tiny-note">VOICE CHAT IS BETWEEN YOU AND YOUR CREW. THE GAME NEVER USES YOUR MIC.</div><button class="quiet-button" id="leaveGameBtn">LEAVE MATCH</button></div>
       </section>
 
       <section class="screen" id="resultScreen">
-        <div class="result-panel"><div class="result-stamp" id="resultStamp">BOOM!</div><div class="eyebrow">ROUND COMPLETE</div><h2 id="resultTitle">CAUGHT<br><span>HOLDING IT.</span></h2><p id="resultCopy">The orb timed out while you were holding it.</p><div class="result-stats" id="resultStats"></div><div class="hero-actions"><button class="primary-button" id="playAgainBtn">PLAY AGAIN <span>↗</span></button><button class="secondary-button" id="backLobbyBtn">BACK TO LOBBY</button></div></div>
+        <div class="result-panel"><div class="result-stamp" id="resultStamp">TIME'S UP!</div><div class="eyebrow">ROUND COMPLETE</div><h2 id="resultTitle">CAUGHT<br><span>HOLDING IT.</span></h2><p id="resultCopy">The orb timed out while you were holding it.</p><div class="result-stats" id="resultStats"></div><div class="hero-actions"><button class="primary-button" id="playAgainBtn">PLAY AGAIN <span>↗</span></button><button class="secondary-button" id="backLobbyBtn">BACK TO LOBBY</button></div></div>
       </section>
     </main>
     <div class="toast" id="toast" role="status"></div>
