@@ -84,7 +84,7 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
   }
   function loseLife(playerId){
     if(!state.host||!state.game||state.game.status!=="playing")return;
-    const serial=Number(state.game.taskSerial);if(state.game.lastWrongSerial===serial)return;state.game.lastWrongSerial=serial;
+    const serial=Number(state.game.taskSerial);
     state.game.lives=state.game.lives||{};const before=state.game.lives[playerId]??state.game.livesPerPlayer??3;state.game.lives[playerId]=Math.max(0,before-1);
     state.game.feedback=state.game.lives[playerId]>0?`INCORRECT — ${state.game.lives[playerId]} ${state.game.lives[playerId]===1?"LIFE":"LIVES"} LEFT`:"NO LIVES LEFT — ELIMINATED";state.game.feedbackType="wrong";broadcastState();render();playTone(190);
     if(state.game.lives[playerId]===0){const remaining=state.players.filter(p=>(state.game.lives[p.id]??state.game.livesPerPlayer)>0);if(remaining.length<=1){state.game.status="finished";state.game.winnerId=remaining[0]?.id||null;state.game.reason="Everyone else ran out of lives.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
@@ -120,6 +120,8 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
       $("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");
       $("tasksCleared").textContent=state.game.tasksCleared;
       renderLifeBoard();
+      $("taskFeedback").textContent=state.game.feedback|| (isMyTurn()?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase());
+      $("taskFeedback").className=state.game.feedbackType==="wrong"?"feedback-wrong":state.game.feedbackType==="success"?"feedback-success":"";
       const holder=playerName(state.game.holderId),next=state.players[(state.game.holderIndex+1)%state.players.length];
       $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?playerName(next.id).toUpperCase():"—";
       $("leaveGameBtn").textContent="BACK TO ROOM";
