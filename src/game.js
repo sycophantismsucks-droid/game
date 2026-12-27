@@ -22,7 +22,7 @@
     const n=($("hostNameInput").value.trim()||"Host").slice(0,16);
     state.name=n;state.roomCode=code();state.host=true;
     try{
-      state.peer=await makePeer("bombsquad-"+state.roomCode.toLowerCase());
+      state.peer=await makePeer("passpanic-"+state.roomCode.toLowerCase());
       state.localId=state.peer.id;
       state.players=[{id:state.localId,name:n,host:true}];
       state.peer.on("connection",conn=>{conn.on("data",data=>handleHostData(conn,data));conn.on("close",()=>removePlayer(conn.peer));});
@@ -67,7 +67,7 @@
     try{
       state.peer=await makePeer();
       state.localId=state.peer.id;
-      const conn=state.peer.connect("bombsquad-"+room.toLowerCase(),{reliable:true});
+      const conn=state.peer.connect("passpanic-"+room.toLowerCase(),{reliable:true});
       state.connections.set("host",conn);
       conn.on("open",()=>{conn.send({type:"join",name});setConnection(true,"CONNECTED");});
       conn.on("data",data=>{if(data.type==="reject"){$("joinError").textContent=data.reason;return;}if(data.type==="closed"){toast("The host closed the room.");leaveRoom();return;}if(data.type==="snapshot")applySnapshot(data);});
@@ -162,7 +162,7 @@
     $("taskTitle").textContent=mine?task.title:"WAIT YOUR TURN";
     $("taskPrompt").textContent=mine?task.prompt:playerName(state.game.holderId)+" is solving a task. Get ready…";
     $("taskDifficulty").textContent="LEVEL "+task.difficulty;
-    $("taskFeedback").textContent=mine?"COMPLETE THE TASK TO PASS THE BOMB":"THE BOMB IS WITH "+playerName(state.game.holderId).toUpperCase();
+    $("taskFeedback").textContent=mine?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase();
     const area=$("taskContent");area.innerHTML="";
     if(!mine){area.innerHTML='<div class="waiting-turn"><span>✹</span><b>HOLD TIGHT.</b><small>It will be your turn soon.</small></div>';return;}
     const done=()=>{if(state.host)advanceTurn();else {const conn=state.connections.get("host");if(conn?.open)conn.send({type:"complete",playerId:state.localId});}};
