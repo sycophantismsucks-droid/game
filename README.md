@@ -5,10 +5,10 @@ A browser-based multiplayer party game for Free4Talk rooms.
 ## Play
 
 - GitHub Pages URL: https://sycophantismsucks-droid.github.io/game/
-- Every participant receives an independent task at the same time.
-- Correct answers immediately advance that player's task; incorrect answers cost only that player's life.
-- Each player has an individual task countdown. A timeout costs only that player's life.
-- Eliminated players can watch while the remaining players continue. The last active player wins.
+- Players take turns on one shared task, visible to everyone; only the current player can answer.
+- A correct answer immediately passes the next task to the next player with lives remaining.
+- An incorrect answer or timeout costs only the current player's life, then play passes on.
+- The owner chooses 1–3 lives. The last player standing wins.
 - Solo challenge is supported. The app has no hard-coded eight-player cap; actual room capacity and message delivery are determined by Free4Talk.
 
 ## Task library
