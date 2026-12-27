@@ -20,48 +20,11 @@
 
     <main>
       <section class="screen active" id="homeScreen">
-        <div class="hero">
-          <div class="eyebrow"><span class="eyebrow-line"></span> THE PARTY GAME THAT KEEPS YOU MOVING</div>
-          <h1>DON'T<br><span>HOLD</span><br>THE ORB.</h1>
-          <p class="hero-copy">Complete your task. Pass the glowing orb. Keep the chain moving.<br>Don't be holding it when the timer reaches zero.</p>
-          <label class="field-label host-name-label" for="hostNameInput">YOUR DISPLAY NAME</label>
-          <input id="hostNameInput" class="text-input host-name-input" maxlength="16" autocomplete="nickname" placeholder="Enter a name">
-          <div class="hero-actions">
-            <button class="primary-button" id="createRoomBtn">CREATE ROOM <span>↗</span></button>
-            <button class="secondary-button" id="showJoinBtn">JOIN A ROOM</button>
-          </div>
-          <div class="hero-foot"><span>● 2–8 PLAYERS</span><span>● 250+ TASKS</span><span>● NO MIC PERMISSIONS</span></div>
-        </div>
-        <div class="orb-art" aria-hidden="true">
-          <div class="orb-ring orb-ring-one"></div><div class="orb-ring orb-ring-two"></div>
-          <div class="orb-spark orb-spark-one">✳</div><div class="orb-spark orb-spark-two">✦</div>
-          <div class="orb-visual"><div class="orb-glow"></div><div class="orb-core"></div></div>
-          <div class="orb-shadow"></div><div class="art-label">PASS IT<br>ON <b>→</b></div>
-        </div>
+        <div class="lobby-head"><div><div class="eyebrow">FREE4TALK ROOM SESSION</div><h2>PASS THE<br><span>ORB.</span></h2><p class="hero-copy">Everyone opens Pass Panic from this room's App Store. The owner starts the match. No extra room codes.</p></div><div class="room-code-card"><span>APP SESSION</span><strong>LIVE ROOM</strong></div></div>
+        <div class="lobby-layout"><div class="panel players-panel"><div class="panel-heading"><span>PLAYERS IN PASS PANIC</span><span id="playerCount">0/8 APP PLAYERS</span></div><div id="lobbyPlayers" class="player-list"></div></div>
+        <div class="panel rules-panel"><div class="panel-heading">MISSION BRIEF</div><div class="rule"><b>01</b><span>Tasks go to one participant at a time.</span></div><div class="rule"><b>02</b><span>Complete your task to pass the orb.</span></div><div class="rule"><b>03</b><span>The timer never resets between players.</span></div><div class="rule"><b>04</b><span>Whoever holds it at zero loses.</span></div><div class="settings-row"><label for="roundTime">ROUND TIMER</label><select id="roundTime"><option value="60">60 seconds</option><option value="90" selected>90 seconds</option><option value="120">120 seconds</option><option value="150">150 seconds</option></select></div></div></div>
+        <div class="lobby-bottom"><p id="lobbyStatus">Connecting to Free4Talk…</p><button class="primary-button" id="startGameBtn" disabled>WAITING FOR PLAYERS</button></div>
       </section>
-
-      <section class="screen" id="joinScreen">
-        <button class="back-button" data-screen="homeScreen">← BACK</button>
-        <div class="form-panel">
-          <div class="eyebrow">JOIN THE CHAOS</div><h2>ENTER ROOM<br><span>CODE.</span></h2>
-          <label class="field-label" for="roomCodeInput">6-CHARACTER ROOM CODE</label>
-          <input id="roomCodeInput" class="code-input" maxlength="6" autocomplete="off" placeholder="ABC123">
-          <label class="field-label" for="joinNameInput">YOUR DISPLAY NAME</label>
-          <input id="joinNameInput" class="text-input" maxlength="16" autocomplete="nickname" placeholder="Enter a name">
-          <button class="primary-button full-button" id="joinRoomBtn">JOIN ROOM <span>↗</span></button>
-          <p class="form-note" id="joinError" role="status"></p>
-        </div>
-      </section>
-
-      <section class="screen" id="lobbyScreen">
-        <div class="lobby-head"><div><div class="eyebrow">ROOM LOBBY</div><h2>GET YOUR<br><span>CREW READY.</span></h2></div><div class="room-code-card"><span>ROOM CODE</span><strong id="roomCodeDisplay">------</strong><button id="copyCodeBtn">COPY ↗</button></div></div>
-        <div class="lobby-layout">
-          <div class="panel players-panel"><div class="panel-heading"><span>PLAYERS</span><span id="playerCount">0/8</span></div><div id="lobbyPlayers" class="player-list"></div></div>
-          <div class="panel rules-panel"><div class="panel-heading">MISSION BRIEF</div><div class="rule"><b>01</b><span>Tasks arrive one player at a time, in a fixed order.</span></div><div class="rule"><b>02</b><span>Finish your task to automatically pass the orb.</span></div><div class="rule"><b>03</b><span>The orb timer never resets between players.</span></div><div class="rule"><b>04</b><span>Whoever holds it at zero loses the round.</span></div><div class="settings-row"><label for="roundTime">ROUND TIMER</label><select id="roundTime"><option value="60">60 seconds</option><option value="90" selected>90 seconds</option><option value="120">120 seconds</option><option value="150">150 seconds</option></select></div></div>
-        </div>
-        <div class="lobby-bottom"><p id="lobbyStatus">Waiting for players…</p><button class="primary-button" id="startGameBtn">START GAME <span>↗</span></button></div>
-      </section>
-
       <section class="screen game-screen" id="gameScreen">
         <div class="game-topline"><div class="room-pill">ROOM <b id="gameRoomCode">------</b></div><div class="round-pill">ROUND <b id="roundNumber">01</b></div><div class="task-counter">TASKS CLEARED <b id="tasksCleared">0</b></div></div>
         <div class="timer-wrap"><div class="timer-meta"><span>THE ORB EXPIRES IN</span><span id="timerState">KEEP IT MOVING</span></div><div class="timer-number" id="timerNumber">01:30</div><div class="timer-track"><div id="timerBar"></div></div></div>
@@ -75,9 +38,8 @@
       </section>
     </main>
     <div class="toast" id="toast" role="status"></div>
-    <footer class="footer"><span>PASS PANIC <i>•</i> A FREE4TALK ROOM GAME</span><span>CREATED BY <b>SYCoPHANTISM</b> <i>•</i> STAY SHARP. PASS FAST.</span></footer>
+    <footer class="footer"><span>PASS PANIC <i>•</i> A FREE4TALK ROOM GAME</span><span>CREATED BY <b>sycophantism</b> <i>•</i> STAY SHARP. PASS FAST.</span></footer>
   </div>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="src/tasks.js"></script>
   <script src="src/game.js"></script>
 </body>
