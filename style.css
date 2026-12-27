@@ -94,3 +94,13 @@
 #homeScreen .creator-signature{gap:0!important;padding:12px 8px!important}
 #homeScreen .creator-signature .creator-caption{display:block!important;text-transform:none!important;font:500 14px/1.2 var(--display)!important;letter-spacing:.2px!important;margin:0 0 8px!important;color:#ffaaa0!important;white-space:nowrap}
 #homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
+
+
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
+/* Soft, compact creator signature — no box, no arrow */
+#homeScreen .creator-signature:before{content:none!important;display:none!important}
+#homeScreen .creator-signature{display:flex!important;position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:auto!important;min-width:0!important;min-height:0!important;margin:12px auto 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:center!important}
+#homeScreen .creator-signature .creator-caption{display:block!important;margin:0!important;padding:0!important;color:#f2a8a0!important;font:600 12px/1.2 'Quicksand',sans-serif!important;letter-spacing:.5px!important;text-transform:lowercase!important}
+#homeScreen .creator-signature .creator-name{display:block!important;margin:0!important;padding:0!important;color:#f8e9ed!important;font:700 17px/1.25 'Quicksand',sans-serif!important;letter-spacing:1.3px!important;text-transform:uppercase!important;text-shadow:0 2px 10px #f2a8a033!important}
+#homeScreen .start-stack{display:flex!important;flex-direction:column!important;align-items:center!important;min-width:0!important;padding:0!important;overflow:visible!important}
+#homeScreen #startGameBtn{margin:0!important}
