@@ -8,8 +8,7 @@ function toast(msg){const e=$("toast");e.textContent=msg;e.classList.add("show")
 function setConnection(ok,label){$("connectionDot").classList.toggle("online",ok);$("connectionLabel").textContent=label||(ok?"CONNECTED":"NOT CONNECTED");}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function playerName(id){const p=state.players.find(x=>x.id===id);return p?(p.id===state.localId?"YOU":"PLAYER "+(state.players.indexOf(p)+1)):"PLAYER";}
-function myProgress(){return state.game?.progress?.[state.localId]||null;}
-function isMyTurn(){return !!myProgress()?.active;}
+function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game.holderId===state.localId;}
 function playTone(freq=440,duration=.09){if(!state.sound||state.minimized)return;try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
 const free4Talk=window.Free4Talk();
 function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)free4Talk.sendTcpMessage(list,{app:"PASS_PANIC",...payload});}
@@ -18,7 +17,7 @@ function broadcastState(){if(state.host&&state.ready)sendTo(state.players.map(p=
 function sync(){broadcastState();render();}
 function showHome(){show("homeScreen");}
 function profileFrame(id,type){return free4Talk.createClientIframe(type,id,type==="name"?{fontSize:"12px",fontWeight:"600",color:"#f2f3f7"}:{width:"38px",height:"38px"});}
-function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+" APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<1;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<1?"Waiting for players to open Pass Panic…":state.host?"Everyone plays at once. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
+function renderHome(){if(!state.meReceived||!state.listReceived)return;$("playerCount").textContent=state.players.length+" APP PLAYERS";$("lobbyPlayers").innerHTML="";state.players.forEach(p=>{const c=document.createElement("div");c.className="player-card "+(p.role==="OWNER"?"host":"");const a=document.createElement("div");a.className="avatar";a.append(profileFrame(p.id,"avatar"));const n=document.createElement("div");n.className="player-name";n.append(profileFrame(p.id,"name"));c.append(a,n);if(p.role==="OWNER"){const t=document.createElement("span");t.className="host-tag";t.textContent="OWNER";c.append(t);}$("lobbyPlayers").append(c);});$("startGameBtn").disabled=!state.host||state.players.length<1;$("startGameBtn").textContent=state.host?"START GAME ↗":"WAITING FOR OWNER";$("livesPerPlayer").disabled=!state.host;$("livesPerPlayer").title=state.host?"Choose lives for each player":"Only the room owner can change lives";$("lobbyStatus").textContent=state.players.length<1?"Waiting for players to open Pass Panic…":state.host?"Players take turns. Start when ready.":"Waiting for the owner to start…";if(!state.game)showHome();}
 window.addEventListener("free4talk:me",event=>{
   const me=event.detail?.data||{};
   state.localId=String(me.id||"");state.role=me.role||"GUEST";state.host=state.role==="OWNER";state.meReceived=true;
@@ -28,10 +27,9 @@ window.addEventListener("free4talk:participant-list",event=>{
   state.players=Array.isArray(list)?list.filter(p=>p&&p.id).map(p=>({id:String(p.id),role:p.role||"GUEST"})):[];
   state.players.sort((a,b)=>a.id===state.localId?-1:b.id===state.localId?1:0);state.listReceived=true;
   if(state.host&&state.game?.status==="playing"){
-    const ids=new Set(state.players.map(p=>p.id));
-    Object.keys(state.game.progress||{}).forEach(id=>{if(!ids.has(id))delete state.game.progress[id];});
-    state.players.forEach(p=>{if(!state.game.progress[p.id])state.game.progress[p.id]=newPlayerProgress(p.id);});
-    checkWinner();broadcastState();
+    const i=state.players.findIndex(p=>p.id===state.game.holderId);
+    if(i>=0){state.game.holderIndex=i;broadcastState();}
+    else if(state.players.length){state.game.holderIndex=Math.min(state.game.holderIndex,state.players.length-1);state.game.holderId=state.players[state.game.holderIndex].id;assignTask();}
   }else if(state.host)broadcastState();
   renderHome();if(state.game)render();
 });
@@ -39,8 +37,8 @@ window.addEventListener("free4talk:display-mode",event=>{state.minimized=event.d
 window.addEventListener("free4talk:message",event=>{
   const from=event.detail?.from,d=event.detail?.data;
   if(!d||d.app!=="PASS_PANIC")return;
-  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing")completePlayer(from,Number(d.taskSerial));
-  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing")failPlayer(from,Number(d.taskSerial));
+  if(state.host&&d.type==="COMPLETE"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))completeTask();
+  else if(state.host&&d.type==="WRONG"&&state.game?.status==="playing"&&from===state.game.holderId&&Number(d.taskSerial)===Number(state.game.taskSerial))failTask(from,Number(d.taskSerial));
   else if(!state.host&&d.type==="STATE"){
     state.players=d.players||state.players;state.game=d.game||null;state.round=d.round||state.round;
     if(state.game?.status==="playing"){show("gameScreen");render();if(!state.tick)startTicker();}
@@ -54,38 +52,129 @@ window.addEventListener("free4talk:ready",()=>{
 setConnection(false,"CONNECTING TO FREE4TALK");
 free4Talk.sendReady();
 setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING");$("lobbyStatus").textContent="Free4Talk did not finish the app handshake. Close and reopen the app."; }},7000);
-  function newPlayerProgress(id){const base=state.deck.pop()||window.PassTasks.shuffled().pop();return {task:window.PassTasks.create(base),taskSerial:1,deadline:Date.now()+(state.game?.duration||90)*1000,lives:state.game?.livesPerPlayer||3,active:true,feedback:"",feedbackType:"",tasksCleared:0};}
-  function startGame(){if(!state.host||state.players.length<1)return;state.round++;const duration=Number($("roundTime").value)||90;const livesPerPlayer=Math.min(3,Math.max(1,Number($("livesPerPlayer").value)||3));state.deck=window.PassTasks.shuffled();state.game={status:"playing",round:state.round,duration,startedAt:Date.now(),solo:state.players.length===1,livesPerPlayer,progress:{},tasksCleared:0};state.players.forEach(p=>{state.game.progress[p.id]=newPlayerProgress(p.id);});state.taskKey="";broadcastState();show("gameScreen");render();startTicker();playTone(660);}
-  function nextTaskFor(id){if(!state.host||!state.game)return;if(!state.deck.length)state.deck=window.PassTasks.shuffled();const p=state.game.progress[id];if(!p||!p.active)return;p.task=window.PassTasks.create(state.deck.pop());p.taskSerial++;p.deadline=Date.now()+state.game.duration*1000;}
-  function stopTicker(){if(state.tick){clearInterval(state.tick);state.tick=null;}}
-  function checkWinner(){if(!state.host||!state.game||state.game.status!=="playing")return;const alive=state.players.filter(p=>state.game.progress?.[p.id]?.active);if(state.game.solo&&alive.length===0){state.game.status="finished";state.game.winnerId=null;state.game.reason="Solo challenge complete — you ran out of lives.";stopTicker();broadcastState();show("resultScreen");renderResult();return;}if(!state.game.solo&&alive.length===1){state.game.status="finished";state.game.winnerId=alive[0].id;state.game.reason="Last player standing.";stopTicker();broadcastState();show("resultScreen");renderResult();}}
-  function completePlayer(id,serial){if(!state.host||!state.game||state.game.status!=="playing")return;const p=state.game.progress?.[id];if(!p||!p.active||Number(serial)!==Number(p.taskSerial))return;p.tasksCleared++;state.game.tasksCleared++;p.feedback="✓ CORRECT — NEXT TASK";p.feedbackType="success";playTone(880);nextTaskFor(id);broadcastState();render();}
-  function failPlayer(id,serial,reason="INCORRECT",deferCheck=false){if(!state.host||!state.game||state.game.status!=="playing")return;const p=state.game.progress?.[id];if(!p||!p.active||Number(serial)!==Number(p.taskSerial))return;p.lives=Math.max(0,p.lives-1);p.feedback=p.lives>0?"✕ "+reason+" — "+p.lives+" "+(p.lives===1?"LIFE":"LIVES")+" LEFT":"✕ ELIMINATED";p.feedbackType="wrong";playTone(190);if(p.lives===0){p.active=false;p.task=null;}else nextTaskFor(id);if(!deferCheck){checkWinner();broadcastState();render();}}
-  function startTicker(){stopTicker();state.tick=setInterval(()=>{if(!state.game||state.game.status!=="playing")return;const now=Date.now();if(state.host){const expired=state.players.map(player=>({id:player.id,p:state.game.progress?.[player.id]})).filter(x=>x.p?.active&&now>=x.p.deadline);expired.forEach(x=>failPlayer(x.id,x.p.taskSerial,"TIME EXPIRED",true));if(expired.length){checkWinner();broadcastState();render();}}const p=state.game.progress?.[state.localId];updateTimer(p?.active?Math.max(0,Math.ceil((p.deadline-now)/1000)):0);},200);}
-  function updateTimer(left){const duration=state.game?.duration||90;$("timerNumber").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");$("timerBar").style.width=(left/duration*100)+"%";const danger=left<=15;$("timerNumber").classList.toggle("danger",danger);$("timerBar").classList.toggle("danger",danger);$("timerState").textContent=left<=0?"OUT OF TIME":danger?"HURRY UP":"YOUR TASK TIMER";}
-  function render(){if(!state.game)return;if(state.game.status==="playing"){show("gameScreen");$("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");const mine=state.game.progress?.[state.localId];$("tasksCleared").textContent=mine?.tasksCleared||0;renderLifeBoard();$("taskFeedback").textContent=mine?.feedback||(mine?.active?"SOLVE YOUR TASK BEFORE TIME RUNS OUT":"YOU ARE ELIMINATED");$("taskFeedback").className=mine?.feedbackType==="wrong"?"feedback-wrong":mine?.feedbackType==="success"?"feedback-success":"";$("holderName").textContent=mine?.active?"YOU":"ELIMINATED";$("nextName").textContent=state.players.filter(p=>state.game.progress?.[p.id]?.active).length+" PLAYING";$("leaveGameBtn").textContent="BACK TO ROOM";$("turnOrder").innerHTML=state.players.map(p=>'<span class="turn-dot '+(state.game.progress?.[p.id]?.active?"current":"done")+'" title="'+escapeHtml(playerName(p.id))+'"></span>').join("");const left=mine?.active?Math.max(0,Math.ceil((mine.deadline-Date.now())/1000)):0;updateTimer(left);const key=mine?.task?.id+":"+mine?.taskSerial+":"+mine?.active;if(key!==state.taskKey){state.taskKey=key;renderTask();}if(!state.tick)startTicker();}}
+  function startGame(){
+    if(!state.host||state.players.length<1)return;
+    state.round++;
+    const duration=Number($("roundTime").value)||90;
+    const livesPerPlayer=Math.min(3,Math.max(1,Number($("livesPerPlayer").value)||3));
+    state.deck=window.PassTasks.shuffled();
+    state.game={status:"playing",round:state.round,duration,turnEndsAt:Date.now()+duration*1000,solo:state.players.length===1,holderIndex:0,holderId:state.players[0].id,task:null,tasksCleared:0,taskSerial:0,history:[],livesPerPlayer,lives:Object.fromEntries(state.players.map(p=>[p.id,livesPerPlayer])),feedback:"",feedbackType:"",completedSerials:[],failedSerials:[]};
+    assignTask();show("gameScreen");startTicker();playTone(660);
+  }
+  function assignTask(){
+    if(!state.host||!state.game)return;
+    if(!state.deck.length)state.deck=window.PassTasks.shuffled();
+    const base=state.deck.pop();
+    const task=window.PassTasks.create(base);
+    state.game.task=task;state.game.taskSerial++;state.game.turnEndsAt=Date.now()+state.game.duration*1000;
+    broadcastState();render();
+  }
+  function nextEligibleIndex(start){
+    const total=state.players.length;
+    for(let step=1;step<=total;step++){const i=(start+step)%total,p=state.players[i];if(p&&(state.game.lives?.[p.id]??state.game.livesPerPlayer)>0)return i;}
+    return -1;
+  }
+  function advanceTurn(){
+    if(!state.host||!state.game||state.game.status!=="playing")return;
+    const serial=Number(state.game.taskSerial);state.game.completedSerials=state.game.completedSerials||[];
+    if(state.game.completedSerials.includes(serial))return;state.game.completedSerials.push(serial);
+    state.game.tasksCleared++;state.game.history.push(state.game.holderId);
+    const next=nextEligibleIndex(state.game.holderIndex);if(next<0){finishRound(state.game.holderId,"No eligible players remain.");return;}
+    const completedBy=state.game.holderId;state.game.holderIndex=next;state.game.holderId=state.players[next].id;state.game.feedback="✓ "+playerName(completedBy).toUpperCase()+" COMPLETED THE TASK";state.game.feedbackType="success";assignTask();playTone(760,.12);
+  }
+  function failTask(playerId,taskSerial){
+    if(!state.host||!state.game||state.game.status!=="playing"||playerId!==state.game.holderId||Number(taskSerial)!==Number(state.game.taskSerial))return;
+    state.game.failedSerials=state.game.failedSerials||[];
+    if(state.game.failedSerials.includes(Number(taskSerial))||state.game.completedSerials?.includes(Number(taskSerial)))return;
+    state.game.failedSerials.push(Number(taskSerial));
+    state.game.lives=state.game.lives||{};
+    const before=state.game.lives[playerId]??state.game.livesPerPlayer??3;
+    state.game.lives[playerId]=Math.max(0,before-1);
+    const remaining=state.players.filter(p=>(state.game.lives[p.id]??state.game.livesPerPlayer)>0);
+    state.game.feedback=state.game.lives[playerId]>0?`INCORRECT — ${state.game.lives[playerId]} ${state.game.lives[playerId]===1?"LIFE":"LIVES"} LEFT · NEXT PLAYER`:"NO LIVES LEFT — ELIMINATED";
+    state.game.feedbackType="wrong";playTone(190);
+    if(state.game.solo&&remaining.length===0){state.game.status="finished";state.game.winnerId=null;state.game.reason="Solo challenge complete — no lives remain.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
+    if(!state.game.solo&&remaining.length<=1){state.game.status="finished";state.game.winnerId=remaining[0]?.id||null;state.game.reason="Last player standing.";broadcastState();if(state.tick){clearInterval(state.tick);state.tick=null;}show("resultScreen");renderResult();return;}
+    const next=nextEligibleIndex(state.game.holderIndex);
+    if(next<0){finishRound(playerId,"No eligible players remain.");return;}
+    state.game.holderIndex=next;state.game.holderId=state.players[next].id;
+    assignTask();
+  }
+  function completeTask(){
+    if(!state.host||!state.game||state.game.status!=="playing")return;
+    const serial=Number(state.game.taskSerial);state.game.completedSerials=state.game.completedSerials||[];
+    if(state.game.completedSerials.includes(serial))return;
+    state.game.feedback="✓ CORRECT — PASSING NOW";state.game.feedbackType="success";playTone(880);
+    advanceTurn();
+  }
+  function finishRound(holderId,reason){
+    if(!state.host||!state.game)return;
+    state.game.status="finished";state.game.loserId=holderId;state.game.reason=reason||"The orb timer ran out.";
+    if(state.tick){clearInterval(state.tick);state.tick=null;}
+    broadcastState();show("resultScreen");renderResult();playTone(130,.45);
+  }
+  function startTicker(){
+    if(state.tick)clearInterval(state.tick);
+    state.tick=setInterval(()=>{
+      if(!state.game||state.game.status!=="playing")return;
+      const left=Math.max(0,Math.ceil(((state.game.turnEndsAt||state.game.endsAt)-Date.now())/1000));
+      updateTimer(left);
+      if(left<=0)failTask(state.game.holderId,state.game.taskSerial);
+    },100);
+  }
+  function updateTimer(left){
+    const duration=state.game?.duration||90;
+    $("timerNumber").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+    $("timerBar").style.width=(left/duration*100)+"%";
+    const danger=left<=15;
+    $("timerNumber").classList.toggle("danger",danger);$("timerBar").classList.toggle("danger",danger);
+    $("timerState").textContent=left<=0?"TIME EXPIRED":danger?"HURRY — PASS SOON":"YOUR TURN";
+  }
+  function render(){
+    if(!state.game)return;
+    if(state.game.status==="playing"){
+      show("gameScreen");
+      $("gameRoomCode").textContent="FREE4TALK";$("roundNumber").textContent=String(state.game.round).padStart(2,"0");
+      $("tasksCleared").textContent=state.game.tasksCleared;
+      renderLifeBoard();
+      $("taskFeedback").textContent=state.game.feedback|| (isMyTurn()?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase());
+      $("taskFeedback").className=state.game.feedbackType==="wrong"?"feedback-wrong":state.game.feedbackType==="success"?"feedback-success":"";
+      const holder=playerName(state.game.holderId),next=state.players[(state.game.holderIndex+1)%state.players.length];
+      $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?playerName(next.id).toUpperCase():"—";
+      $("leaveGameBtn").textContent="BACK TO ROOM";
+      $("turnOrder").innerHTML=state.players.map((p,i)=>'<span class="turn-dot '+(i===state.game.holderIndex?"current":i<state.game.holderIndex?"done":"")+'" title="'+escapeHtml(p.id===state.localId?"YOU":"PLAYER "+(i+1))+'"></span>').join("");
+      const left=Math.max(0,Math.ceil(((state.game.turnEndsAt||state.game.endsAt)-Date.now())/1000));updateTimer(left);
+      const key=state.game.task?.id+":"+state.game.taskSerial+":"+state.game.holderId;
+      if(key!==state.taskKey){state.taskKey=key;renderTask();}
+      if(!state.tick)startTicker();
+    }
+  }
   function renderLifeBoard(){
     const board=$("lifeBoard");if(!board||!state.game)return;
-    board.innerHTML=state.players.map(p=>{const pr=state.game.progress?.[p.id],lives=pr?.lives??0;const hearts=Array.from({length:state.game.livesPerPlayer||3},(_,i)=>i<lives?"♥":"♡").join(" ");return `<div class="life-player ${pr?.active?"":"eliminated"}"><span>${escapeHtml(playerName(p.id))}</span><b>${hearts}</b><small>${pr?.active?"PLAYING":"OUT"}</small></div>`;}).join("");
+    board.innerHTML=state.players.map(p=>{const lives=state.game.lives?.[p.id]??state.game.livesPerPlayer??3;const hearts=Array.from({length:state.game.livesPerPlayer||3},(_,i)=>i<lives?"♥":"♡").join(" ");return `<div class="life-player ${lives===0?"eliminated":""}"><span>${escapeHtml(playerName(p.id))}</span><b>${hearts}</b></div>`;}).join("");
   }
   function renderTask(){
     if(state.localTaskCleanup){state.localTaskCleanup();state.localTaskCleanup=null;}
-    const progress=myProgress();
-    const task=progress?.task;
-    if(!task||!progress.active){$("taskTitle").textContent="YOU'RE OUT";$("taskPrompt").textContent="The match continues for the remaining players."; $("taskCategory").textContent="ELIMINATED";$("taskContent").innerHTML='<div class="waiting-turn"><span>✦</span><b>KEEP WATCHING</b><small>Only your player is out. The others continue.</small></div>';return;}
-    const mine=true;
+    const task=state.game.task;
+    if(!task)return;
+    const mine=isMyTurn();
     $("taskCategory").textContent=task.category+" TASK";
     $("taskTitle").textContent=task.title;
     $("taskPrompt").textContent=task.prompt;
     $("taskDifficulty").textContent="LEVEL "+task.difficulty;
-    $("taskFeedback").textContent=progress.feedback||"SOLVE YOUR TASK BEFORE TIME RUNS OUT";
-    $("taskFeedback").className=progress.feedbackType==="wrong"?"feedback-wrong":progress.feedbackType==="success"?"feedback-success":"";
+    $("taskFeedback").textContent=state.game.feedback|| (mine?"COMPLETE THE TASK TO PASS THE ORB":"THE ORB IS WITH "+playerName(state.game.holderId).toUpperCase());
+    $("taskFeedback").className=state.game.feedbackType==="wrong"?"feedback-wrong":state.game.feedbackType==="success"?"feedback-success":"";
     const area=$("taskContent");area.innerHTML="";
-    const serial=progress.taskSerial;
-    const done=()=>{if(state.host)completePlayer(state.localId,serial);else sendToOwner({type:"COMPLETE",taskSerial:serial});};
+    if(!mine){
+      if(task.kind==="choice")area.innerHTML='<div class="choice-grid spectator-options">'+task.options.map(o=>'<button class="task-choice" type="button" disabled>'+escapeHtml(o)+'</button>').join("")+'</div><div class="progress-note">ONLY '+escapeHtml(playerName(state.game.holderId).toUpperCase())+' CAN ANSWER</div>';
+      else if(task.kind==="input")area.innerHTML='<div class="answer-row"><input class="answer-input" disabled placeholder="ANSWERING: '+escapeHtml(playerName(state.game.holderId).toUpperCase())+'"></div>';
+      else area.innerHTML='<div class="waiting-turn"><span>✹</span><b>'+escapeHtml(playerName(state.game.holderId))+" IS PLAYING</b><small>Everyone can see the task. Only the holder can answer.</small></div>";
+      return;
+    }
+    const done=()=>{if(state.host)completeTask();else sendToOwner({type:"COMPLETE",taskSerial:state.game.taskSerial});};
     const feedback=msg=>{$("taskFeedback").textContent=msg;};
-    const success=()=>{feedback("✓ CORRECT — NEXT TASK");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
-    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)failPlayer(state.localId,serial);else sendToOwner({type:"WRONG",taskSerial:serial});};
+    const success=()=>{feedback("✓ CORRECT — PASSING NOW");$("taskFeedback").className="feedback-success";playTone(880);area.querySelectorAll("button,input").forEach(x=>x.disabled=true);done();};
+    const fail=()=>{feedback("✕ INCORRECT — LIFE LOST");$("taskFeedback").className="feedback-wrong";playTone(190);if(state.host)failTask(state.localId,state.game.taskSerial);else sendToOwner({type:"WRONG",taskSerial:state.game.taskSerial});};
     if(task.kind==="swipe"){
       area.innerHTML='<div class="swipe-task"><div class="swipe-track"><div class="swipe-fill" id="swipeFill"></div><input class="swipe-range" id="swipeRange" type="range" min="0" max="100" value="0" aria-label="Swipe card across reader"></div><div class="progress-note">DRAG THE CARD ALL THE WAY ACROSS</div></div>';
       const slider=$("swipeRange");slider.addEventListener("input",()=>{$("swipeFill").style.width=slider.value+"%";if(Number(slider.value)>=100)success();});
@@ -153,9 +242,10 @@ setTimeout(()=>{if(!state.ready){setConnection(false,"FREE4TALK NOT RESPONDING")
   }
   function renderResult(){
     if(!state.game)return;
+    const loser=state.game.loserId?playerName(state.game.loserId):"THE SQUAD";
     const winner=state.game.winnerId?playerName(state.game.winnerId):null;
-    $("resultStamp").textContent=winner?"LAST PLAYER STANDING":state.players.length===1?"SOLO CHALLENGE":"MATCH COMPLETE";
-    $("resultTitle").innerHTML=winner?escapeHtml(winner.toUpperCase())+"<br><span>WINS.</span>":"<span>CHALLENGE OVER.</span>";
+    $("resultStamp").textContent=winner?"LAST PLAYER STANDING":state.game.solo?"SOLO CHALLENGE":"MATCH COMPLETE";
+    $("resultTitle").innerHTML=winner?escapeHtml(winner.toUpperCase())+"<br><span>WINS.</span>":state.game.solo?"<span>CHALLENGE OVER.</span>":escapeHtml(loser.toUpperCase())+"<br><span>GOT CAUGHT.</span>";
     $("resultCopy").textContent=state.game.reason||"The match is complete.";
     $("resultStats").innerHTML='<div><b>'+state.game.tasksCleared+'</b>TASKS CLEARED</div><div><b>'+state.players.length+'</b>PLAYERS</div><div><b>'+state.game.round+'</b>ROUND</div>';
     $("playAgainBtn").style.display=state.host?"inline-block":"none";
