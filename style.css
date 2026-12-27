@@ -82,3 +82,15 @@
 #homeScreen .creator-signature{gap:8px!important}
 #homeScreen .creator-signature .creator-caption{text-transform:none!important;text-transform:initial!important;font:500 13px/1.25 var(--display)!important;letter-spacing:.2px!important;color:#ffaaa0!important;white-space:nowrap}
 #homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
+
+
+/* Lives, visible feedback and creator signature */
+.life-board{max-width:730px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.life-player{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1b2130;border:1px solid var(--line);font:11px var(--mono);color:var(--text)}
+.life-player b{color:#ff6b6b;letter-spacing:2px;font-size:15px}
+.life-player.eliminated{opacity:.45;text-decoration:line-through}
+#taskFeedback.feedback-wrong{color:#ff6474!important;font-weight:700}
+#taskFeedback.feedback-success{color:#8be0ae!important;font-weight:700}
+#homeScreen .creator-signature{gap:0!important;padding:12px 8px!important}
+#homeScreen .creator-signature .creator-caption{display:block!important;text-transform:none!important;font:500 14px/1.2 var(--display)!important;letter-spacing:.2px!important;margin:0 0 8px!important;color:#ffaaa0!important;white-space:nowrap}
+#homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
