@@ -19,7 +19,7 @@
   function showLobby(){show("lobbyScreen");renderLobby();}
   function makePeer(id){return new Promise((resolve,reject)=>{const p=new Peer(id, {debug:0});let settled=false;p.on("open",()=>{settled=true;resolve(p);});p.on("error",e=>{if(!settled){settled=true;reject(e);}else toast(e.type==="peer-unavailable"?"Room not found. Check the code.":e.message||"Connection issue.");});});}
   async function createRoom(){
-    const n=(window.prompt("Choose your display name","Host")||"Host").trim().slice(0,16)||"Host";
+    const n=($("hostNameInput").value.trim()||"Host").slice(0,16);
     state.name=n;state.roomCode=code();state.host=true;
     try{
       state.peer=await makePeer("bombsquad-"+state.roomCode.toLowerCase());
@@ -145,6 +145,7 @@
       $("tasksCleared").textContent=state.game.tasksCleared;
       const holder=playerName(state.game.holderId),next=state.players[(state.game.holderIndex+1)%state.players.length];
       $("holderName").textContent=holder.toUpperCase();$("nextName").textContent=next?.name?.toUpperCase()||"—";
+      $("leaveGameBtn").textContent=state.host?"CLOSE ROOM":"LEAVE MATCH";
       $("turnOrder").innerHTML=state.players.map((p,i)=>'<span class="turn-dot '+(i===state.game.holderIndex?"current":i<state.game.holderIndex?"done":"")+'" title="'+escapeHtml(p.name)+'"></span>').join("");
       const left=Math.max(0,Math.ceil((state.game.endsAt-Date.now())/1000));updateTimer(left);
       const key=state.game.task?.id+":"+state.game.taskSerial+":"+state.game.holderId;
@@ -213,7 +214,6 @@
   function backToLobby(){if(state.host){state.game=null;state.deck=[];state.taskKey="";sync();showLobby();}else toast("Only the host can reset the room.");}
   function leaveRoom(){
     if(state.host){
-      if(!window.confirm("Close this room for everyone?"))return;
       broadcast({type:"closed"});
     }else{
       const c=state.connections.get("host");if(c?.open)c.send({type:"leave"});
