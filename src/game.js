@@ -12,7 +12,7 @@ function isMyTurn(){return state.game&&state.game.status==="playing"&&state.game
 function playTone(freq=440,duration=.09){if(!state.sound||state.minimized)return;try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.04,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close();}catch{}}
 function sendTo(ids,payload){const list=(Array.isArray(ids)?ids:[ids]).filter(x=>x&&x!==state.localId);if(list.length)window.parent.postMessage({cmd:"MESSAGE",protocol:"TCP",to:list.join("|"),data:{app:"PASS_PANIC",...payload}},PARENT_ORIGIN);}
 function sendToOwner(payload){const p=state.players.find(x=>x.role==="OWNER");if(p)sendTo(p.id,payload);}
-function broadcastState(){if(state.host)sendTo(state.players.map(p=>p.id),{type:"STATE",players:state.players,game:state.game,round:state.round});}
+function broadcastState(){if(state.host&&state.ready)sendTo(state.players.map(p=>p.id),{type:"STATE",players:state.players,game:state.game,round:state.round});}
 function sync(){broadcastState();render();}
 function showHome(){show("homeScreen");}
 function profileFrame(id,type){const f=document.createElement("iframe");f.src="https://www.free4talk.com/external-app-client.html?type="+type+"&id="+encodeURIComponent(id);f.setAttribute("sandbox","allow-scripts allow-same-origin");f.style.cssText=type==="name"?"border:0;background:transparent;width:100%;height:22px;":"border:0;background:transparent;width:38px;height:38px;";return f;}
