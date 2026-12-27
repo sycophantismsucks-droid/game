@@ -76,3 +76,9 @@
 #homeScreen .creator-signature span{font-size:10px!important;color:#ffaaa0!important;letter-spacing:2px!important}
 #homeScreen .creator-signature strong{font-size:27px!important;color:#fff!important;letter-spacing:2px!important}
 @media(max-width:560px){#homeScreen .start-stack{width:100%;max-width:270px;margin:0 auto}#homeScreen .creator-signature{width:230px;top:62px}}
+
+
+/* Explicit mixed-case caption and separated uppercase creator name */
+#homeScreen .creator-signature{gap:8px!important}
+#homeScreen .creator-signature .creator-caption{text-transform:none!important;text-transform:initial!important;font:500 13px/1.25 var(--display)!important;letter-spacing:.2px!important;color:#ffaaa0!important;white-space:nowrap}
+#homeScreen .creator-signature .creator-name{display:block!important;text-transform:uppercase!important;font:700 27px/1.1 var(--display)!important;letter-spacing:2px!important;color:#fff!important;white-space:nowrap}
