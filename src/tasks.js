@@ -166,20 +166,27 @@
   function makePayload(t) {
     const p = {};
     if (t.kind==="input") {
-      if (t.category==="MATH" || t.category==="LOGIC" || t.category==="MISSING VALUE" || t.title==="QUICK CALC") {
-        const a=rand(4,18), b=rand(2,12), c=rand(1,9), op=rand(0,5);
-        if(op===0){p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{c}",c);p.answer=String(a+b);}
-        else if(op===1){const hi=Math.max(a,b),lo=Math.min(a,b);p.prompt=t.prompt.replace("{a}",hi).replace("{b}",lo).replace("{c}",c);p.answer=String(hi-lo);}
-        else if(op===2){p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{c}",c);p.answer=String(a*b);}
+      if (t.title==="QUICK CALC" || t.category==="MATH") {
+        const a=rand(4,18), b=rand(2,12), op=rand(0,5);
+        if(op===0){p.prompt="Solve: "+a+" + "+b+" = ?";p.answer=String(a+b);}
+        else if(op===1){p.prompt="Solve: "+(a+b)+" − "+a+" = ?";p.answer=String(b);}
+        else if(op===2){p.prompt="Solve: "+a+" × "+b+" = ?";p.answer=String(a*b);}
         else if(op===3){p.prompt="Solve: "+(a*b)+" ÷ "+a+" = ?";p.answer=String(b);}
-        else if(op===4){p.prompt="What is "+a+" squared?";p.answer=String(a*a);}
+        else if(op===4){const pct=rand(2,9)*10,base=rand(2,10)*10;p.prompt="What is "+pct+"% of "+base+"?";p.answer=String(pct*base/100);}
         else {p.prompt="Find the missing number: "+a+" + ? = "+(a+b);p.answer=String(b);}
+      } else if (t.title==="MISSING VALUE") {
+        const start=rand(2,9),step=rand(2,6),seq=[start,start+step,start+2*step];
+        p.prompt="Find the missing value: "+seq.join(", ")+", ?";p.answer=String(start+3*step);
       } else if(t.title==="WORD SCRAMBLE") {
         const w=pick(words); p.prompt=t.prompt.replace("{letters}",scramble(w)); p.answer=w.toLowerCase();
       } else if(t.title==="NUMBER SEQUENCE" || t.title==="PATTERN CODE") {
         const start=rand(1,9),step=rand(2,7),seq=[0,1,2,3].map(i=>start+i*step); p.prompt=t.prompt.replace("{seq}",seq.join(", ")+", ?");p.answer=String(seq[4]||start+4*step);
-      } else if(t.title==="COUNT THE OBJECTS" || t.title==="DATA UPLOAD" || t.title==="CARD ACCESS") {
+      } else if(t.title==="COUNT THE OBJECTS") {
         const n=rand(5,12);p.prompt="Count the symbols shown: "+Array.from({length:n},()=>pick(["◆","●","▲","✦"])).join(" ");p.answer=String(n);
+      } else if(t.title==="DATA UPLOAD") {
+        const a=rand(4,18),b=rand(4,18),c=rand(2,9);p.prompt="Data packets: "+a+" + "+b+" + "+c+". Enter the checksum.";p.answer=String(a+b+c);
+      } else if(t.title==="CARD ACCESS") {
+        const a=rand(12,29),b=rand(11,19);p.prompt="Keypad clue: "+a+" + "+b+". Enter the access code.";p.answer=String(a+b);
       } else {
         const a=rand(3,15),b=rand(16,35);p.prompt=t.prompt.replace("{a}",a).replace("{b}",b).replace("{d}",b+rand(3,8)).replace("{seq}",[a,a+2,a+4,"?"].join(", "));p.answer=String(b-a);
       }
@@ -191,7 +198,7 @@
       else if(t.title==="QUICK KNOWLEDGE"){const row=pick(science);p.prompt=row[0];opts=row[1];answer=row[2];}
       else if(t.title==="WORD PAIR"){const row=pick(vocab);p.prompt=row[0];opts=row[1];answer=row[2];}
       else if(t.title==="ODD ONE OUT"){const groups=[["APPLE","BANANA","CARROT","GRAPE"],["MERCURY","VENUS","MARS","OAK"],["SQUARE","TRIANGLE","CIRCLE","BANANA"],["EAGLE","ROBIN","SHARK","SPARROW"]];const g=pick(groups);answer=g.find(x=>x==="CARROT"||x==="OAK"||x==="BANANA"||x==="SHARK");opts=shuffle(g);}
-      else if(t.title==="NAVIGATION"){const dirs=["NORTH","EAST","SOUTH","WEST"];const correct=pick(dirs);answer=correct;opts=shuffle(dirs);p.prompt="Follow the route: ↑ → ↓. Which direction is the final arrow pointing?";}
+      else if(t.title==="NAVIGATION"){const dirs=["NORTH","EAST","SOUTH","WEST"];answer="EAST";opts=shuffle(dirs);p.prompt="Follow the route: ↑ → ↓. Which direction is the final arrow pointing?";}
       else if(t.title==="PATTERN LOCK"||t.title==="SHAPE SCAN"||t.title==="SHIELD CALIBRATION"){const s=pick(shapes),next=shapes[(shapes.indexOf(s)+2)%shapes.length];answer=next;opts=shuffle([next,pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next))]);p.prompt="Pattern: "+s+"  "+next+"  "+s+"  "+next+"  "+s+"  ?";}
       else if(t.title==="NUMBER COMPARE"){const a=rand(4,20),b=rand(21,40);answer=String(b);opts=shuffle([String(a),String(b),String(a+b),String(b-a)]);p.prompt="Which value is largest: "+a+" + 2, "+b+", "+a+" × 2, or "+(b-a)+"?";answer=String(Math.max(a+2,b,a*2,b-a));opts=shuffle([String(a+2),String(b),String(a*2),String(b-a)]);}
       else {const target=pick(shapes);answer=target;opts=shuffle([target,...shuffle(shapes.filter(x=>x!==target)).slice(0,3)]);p.prompt="Choose the symbol that matches the target: "+target;}
@@ -200,7 +207,7 @@
     if(t.kind==="memory"){p.sequence=Array.from({length:rand(4,6)},()=>rand(1,4));p.options=["1","2","3","4"];p.answer=p.sequence.join("");}
     if(t.kind==="wires"){p.pairs=shuffle(["RED","BLUE","GREEN","YELLOW"]);p.answer=p.pairs.join("|");}
     if(t.kind==="reaction"){p.delay=rand(1600,4200);p.target=rand(250,900);p.answer="tap";}
-    if(t.kind==="order"){const values=t.title==="ROUTE TRACE"?shuffle(["N","E","S","W"]).slice(0,4):shuffle([rand(1,9),rand(10,19),rand(20,29),rand(30,39)]);p.values=values;p.answer=(t.title==="ROUTE TRACE"?values:values.slice().sort((a,b)=>a-b)).join("|");}
+    if(t.kind==="order"){const values=t.title==="ROUTE TRACE"?shuffle(["N","E","S","W"]).slice(0,4):shuffle([4,9,15,22,31,40]).slice(0,4);p.values=values;p.answer=(t.title==="ROUTE TRACE"?values:values.slice().sort((a,b)=>a-b)).join("|");}
     if(t.kind==="count"){const symbol=pick(shapes.slice(0,4)),n=rand(5,12);p.symbol=symbol;p.count=n;p.answer=String(n);}
     return p;
   }
