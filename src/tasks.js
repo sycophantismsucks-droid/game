@@ -198,7 +198,7 @@
       else if(t.title==="QUICK KNOWLEDGE"){const row=pick(science);p.prompt=row[0];opts=row[1];answer=row[2];}
       else if(t.title==="WORD PAIR"){const row=pick(vocab);p.prompt=row[0];opts=row[1];answer=row[2];}
       else if(t.title==="ODD ONE OUT"){const groups=[["APPLE","BANANA","CARROT","GRAPE"],["MERCURY","VENUS","MARS","OAK"],["SQUARE","TRIANGLE","CIRCLE","BANANA"],["EAGLE","ROBIN","SHARK","SPARROW"]];const g=pick(groups);answer=g.find(x=>x==="CARROT"||x==="OAK"||x==="BANANA"||x==="SHARK");opts=shuffle(g);}
-      else if(t.title==="NAVIGATION"){const dirs=["NORTH","EAST","SOUTH","WEST"];answer="EAST";opts=shuffle(dirs);p.prompt="Follow the route: ↑ → ↓. Which direction is the final arrow pointing?";}
+      else if(t.title==="NAVIGATION"){const dirs=["NORTH","EAST","SOUTH","WEST"];answer="EAST";opts=shuffle(dirs);p.prompt="Move ↑, then →, then ↓. Which side of your starting point do you finish on?";}
       else if(t.title==="PATTERN LOCK"||t.title==="SHAPE SCAN"||t.title==="SHIELD CALIBRATION"){const s=pick(shapes),next=shapes[(shapes.indexOf(s)+2)%shapes.length];answer=next;opts=shuffle([next,pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next)),pick(shapes.filter(x=>x!==next))]);p.prompt="Pattern: "+s+"  "+next+"  "+s+"  "+next+"  "+s+"  ?";}
       else if(t.title==="NUMBER COMPARE"){const a=rand(4,20),b=rand(21,40);answer=String(b);opts=shuffle([String(a),String(b),String(a+b),String(b-a)]);p.prompt="Which value is largest: "+a+" + 2, "+b+", "+a+" × 2, or "+(b-a)+"?";answer=String(Math.max(a+2,b,a*2,b-a));opts=shuffle([String(a+2),String(b),String(a*2),String(b-a)]);}
       else {const target=pick(shapes);answer=target;opts=shuffle([target,...shuffle(shapes.filter(x=>x!==target)).slice(0,3)]);p.prompt="Choose the symbol that matches the target: "+target;}
@@ -207,7 +207,7 @@
     if(t.kind==="memory"){p.sequence=Array.from({length:rand(4,6)},()=>rand(1,4));p.options=["1","2","3","4"];p.answer=p.sequence.join("");}
     if(t.kind==="wires"){p.pairs=shuffle(["RED","BLUE","GREEN","YELLOW"]);p.answer=p.pairs.join("|");}
     if(t.kind==="reaction"){p.delay=rand(1600,4200);p.target=rand(250,900);p.answer="tap";}
-    if(t.kind==="order"){const values=t.title==="ROUTE TRACE"?shuffle(["N","E","S","W"]).slice(0,4):shuffle([4,9,15,22,31,40]).slice(0,4);p.values=values;p.answer=(t.title==="ROUTE TRACE"?values:values.slice().sort((a,b)=>a-b)).join("|");}
+    if(t.kind==="order"){const values=t.title==="ROUTE TRACE"?shuffle(["N","E","S","W"]).slice(0,4):shuffle([4,9,15,22,31,40]).slice(0,4);p.values=values;p.prompt=t.title==="ROUTE TRACE"?"Tap the compass directions in the displayed route.":"Tap the numbers from smallest to largest.";p.answer=(t.title==="ROUTE TRACE"?values:values.slice().sort((a,b)=>a-b)).join("|");}
     if(t.kind==="count"){const symbol=pick(shapes.slice(0,4)),n=rand(5,12);p.symbol=symbol;p.count=n;p.answer=String(n);}
     return p;
   }
