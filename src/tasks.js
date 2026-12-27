@@ -191,6 +191,9 @@
   add("CREW TASK","reaction","CLEAN TOILET",["Wait for the green indicator, then tap to finish.","Tap only when the cleaning light turns green."],1);
   add("CREW TASK","input","UNLOCK SAFE",["Safe combination check: calculate {b} − {a}.","Enter the safe's math code: {b} minus {a}."],2);
   add("CREW TASK","wires","START FANS",["Reconnect the fan power terminals.","Pair each fan wire with its matching socket."],1);
+  add("CREW TASK","wires","CLEAN VENTS",["Reconnect the vent's colour-coded controls.","Pair each vent wire with its matching socket."],1);
+  add("CREW TASK","memory","RESET ROUTER",["Memorize the router reset sequence and repeat it.","Repeat the router's blinking pattern."],2);
+  add("CREW TASK","order","SORT RECORDS",["Sort the numbered records from lowest to highest.","Tap the record labels in ascending order."],1);
   const words = ["PLANET","GARDEN","POCKET","STREAM","BRIDGE","MARKET","SILVER","CANDLE","WINDOW","BUTTON","ORANGE","MONKEY","CASTLE","BOTTLE","ROCKET","TUNNEL","PENCIL","JUNGLE","CIRCLE","MAGNET"];
   const shuffle = a => [...a].sort(() => Math.random()-.5);
   const pick = a => a[Math.floor(Math.random()*a.length)];
